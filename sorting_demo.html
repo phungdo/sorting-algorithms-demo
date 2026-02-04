@@ -1,0 +1,2213 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sorting Algorithm Comparison Demo</title>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    // Animated Sorting Algorithm Comparison with Stability Proof
+    function SortingComparison() {
+      const [activeTab, setActiveTab] = useState('race');
+      const [arraySize, setArraySize] = useState(30);
+      const [inputSize, setInputSize] = useState('30');
+      const [originalArray, setOriginalArray] = useState([]);
+      const [isRunning, setIsRunning] = useState(false);
+      const [isPaused, setIsPaused] = useState(false);
+      const [speed, setSpeed] = useState(50);
+      const [completed, setCompleted] = useState({
+        heap: false,
+        quick: false,
+        merge: false,
+        insertion: false
+      });
+
+      // States for each algorithm
+      const [heapState, setHeapState] = useState({
+        array: [],
+        comparisons: 0,
+        swaps: 0,
+        currentIndices: [],
+        sortedIndices: [],
+        phase: 'idle',
+        time: 0
+      });
+
+      const [quickState, setQuickState] = useState({
+        array: [],
+        comparisons: 0,
+        swaps: 0,
+        currentIndices: [],
+        pivotIndex: -1,
+        sortedIndices: [],
+        phase: 'idle',
+        time: 0
+      });
+
+      const [mergeState, setMergeState] = useState({
+        array: [],
+        comparisons: 0,
+        swaps: 0,
+        currentIndices: [],
+        mergeIndices: [],
+        sortedIndices: [],
+        phase: 'idle',
+        time: 0
+      });
+
+      const [insertionState, setInsertionState] = useState({
+        array: [],
+        comparisons: 0,
+        swaps: 0,
+        currentIndices: [],
+        keyIndex: -1,
+        sortedIndices: [],
+        phase: 'idle',
+        time: 0
+      });
+
+      // Stability proof states
+      const [stabilityDemo, setStabilityDemo] = useState({
+        original: [],
+        heapResult: [],
+        quickResult: [],
+        mergeResult: [],
+        insertionResult: [],
+        isRunning: false,
+        completed: false
+      });
+
+      // Pseudo code visibility states
+      const [showPseudo, setShowPseudo] = useState({ heap: false, quick: false, merge: false, insertion: false });
+
+      // Current highlighted line for each algorithm
+      const [highlightLine, setHighlightLine] = useState({ heap: -1, quick: -1, merge: -1, insertion: -1 });
+
+      // Dijkstra algorithm states
+      const [dijkstraState, setDijkstraState] = useState({
+        distances: {},
+        previous: {},
+        visited: [],
+        current: null,
+        heap: [], // [{node, distance}]
+        heapHighlight: [],
+        phase: 'idle', // idle | running | complete
+        path: [],
+        operation: '', // current operation description
+        highlightLine: -1
+      });
+
+      const [showDijkstraPseudo, setShowDijkstraPseudo] = useState(true);
+      const [dijkstraSource, setDijkstraSource] = useState(0);
+      const [dijkstraTarget, setDijkstraTarget] = useState(7);
+      const dijkstraRunningRef = useRef(false);
+
+      // Graph definition based on user's image
+      const graphData = {
+        nodes: [
+          { id: 0, x: 80, y: 380 },
+          { id: 1, x: 180, y: 380 },
+          { id: 2, x: 80, y: 260 },
+          { id: 3, x: 420, y: 380 },
+          { id: 4, x: 180, y: 260 },
+          { id: 5, x: 80, y: 140 },
+          { id: 6, x: 420, y: 260 },
+          { id: 7, x: 520, y: 380 },
+          { id: 8, x: 520, y: 140 },
+          { id: 9, x: 520, y: 260 }
+        ],
+        edges: [
+          { from: 0, to: 1, weight: 8 },
+          { from: 0, to: 2, weight: 6 },
+          { from: 1, to: 4, weight: 6 },
+          { from: 1, to: 3, weight: 12 },
+          { from: 2, to: 4, weight: 8 },
+          { from: 2, to: 5, weight: 16 },
+          { from: 3, to: 6, weight: 13 },
+          { from: 3, to: 7, weight: 12 },
+          { from: 4, to: 6, weight: 9 },
+          { from: 5, to: 8, weight: 17 },
+          { from: 6, to: 9, weight: 23 },
+          { from: 7, to: 9, weight: 16 },
+          { from: 8, to: 9, weight: 17 }
+        ]
+      };
+
+      // Language state
+      const [language, setLanguage] = useState('en'); // 'en' or 'vi'
+
+      // Translation dictionary
+      const translations = {
+        en: {
+          title: 'Sorting Algorithm Race & Stability Proof',
+          subtitle: 'Compare algorithms and understand stability with visual proof',
+          raceMode: 'Race Mode',
+          stabilityProof: 'Stability Proof',
+          arraySize: 'Array Size:',
+          generate: 'Generate',
+          speed: 'Speed:',
+          pause: 'Pause',
+          resume: 'Resume',
+          stop: 'Stop',
+          startRace: 'Start Race',
+          heapSort: 'Heap Sort',
+          quickSort: 'Quick Sort',
+          mergeSort: 'Merge Sort',
+          insertionSort: 'Insertion Sort',
+          comparisons: 'Comparisons',
+          swaps: 'Swaps',
+          time: 'Time',
+          sorted: '✓ Sorted!',
+          showPseudoCode: 'Show Pseudo Code',
+          hidePseudoCode: 'Hide Pseudo Code',
+          originalArray: 'Original Array',
+          liveComparison: 'Live Comparison',
+          notStable: 'NOT Stable',
+          stable: 'Stable',
+          runStability: 'Run Stability Test',
+          stopTest: 'Stop Test',
+          idle: 'idle',
+          sorting: 'Sorting',
+          buildingHeap: 'Building Heap',
+          extracting: 'Extracting',
+          partitioning: 'Partitioning',
+          dividing: 'Dividing',
+          merging: 'Merging',
+          complete: 'Complete',
+          elements: 'elements',
+          whatIsStability: 'What is Stability?',
+          stabilityDefinition: 'A sorting algorithm is stable if elements with equal values maintain their original relative order after sorting.',
+          stabilityExample: 'Example: If we have [5ₐ, 3, 5c], a stable sort produces [3, 5ₐ, 5c], while an unstable sort might produce [3, 5c, 5ₐ].',
+          originalArrayWithTags: 'Original Array (with unique tags)',
+          tagsNote: 'Note: Elements with same value have different tags (A, C, E for value 5; B, F, H for value 3)',
+          whyNotStableHeap: 'Heapify swaps elements across large distances (parent↔child), disrupting original order of equal elements.',
+          whyNotStableQuick: 'Partition swaps elements across the pivot position, which can reorder equal elements.',
+          whyStableMerge: 'When merging, we use ≤ to prefer LEFT element when equal, preserving original order.',
+          whyStableInsertion: 'Elements are shifted only when strictly greater, preserving order of equal elements.',
+          whyNotStable: 'Why NOT Stable:',
+          whyStable: 'Why Stable:',
+          // Dijkstra tab translations
+          graphAlgorithms: 'Graph Algorithms',
+          dijkstraTitle: "Dijkstra's Shortest Path",
+          dijkstraSubtitle: 'Visualizing how binary heaps power efficient pathfinding',
+          priorityQueue: 'Priority Queue (Min-Heap)',
+          graphView: 'Graph View',
+          startNode: 'Start Node:',
+          endNode: 'End Node:',
+          runDijkstra: 'Run Dijkstra',
+          resetGraph: 'Reset',
+          distance: 'Distance',
+          infinity: '∞',
+          extractMin: 'Extract-Min',
+          decreaseKey: 'Decrease-Key',
+          insertHeap: 'Insert',
+          currentNode: 'Current',
+          visited: 'Visited',
+          unvisited: 'Unvisited',
+          inQueue: 'In Queue',
+          shortestPath: 'Shortest Path',
+          totalDistance: 'Total Distance',
+          heapOperations: 'Heap Operations',
+          processingNode: 'Processing node',
+          relaxingEdge: 'Relaxing edge',
+          pathFound: 'Path found!',
+          noPath: 'No path exists',
+          complexity: 'Time Complexity: O((V+E) log V)'
+        },
+        vi: {
+          title: 'Cuộc Đua Thuật Toán Sắp Xếp & Chứng Minh Tính Ổn Định',
+          subtitle: 'So sánh các thuật toán và hiểu về tính ổn định với chứng minh trực quan',
+          raceMode: 'Chế Độ Đua',
+          stabilityProof: 'Chứng Minh Tính Ổn Định',
+          arraySize: 'Kích Thước Mảng:',
+          generate: 'Tạo Mới',
+          speed: 'Tốc Độ:',
+          pause: 'Tạm Dừng',
+          resume: 'Tiếp Tục',
+          stop: 'Dừng',
+          startRace: 'Bắt Đầu Đua',
+          heapSort: 'Sắp Xếp Heap',
+          quickSort: 'Sắp Xếp Nhanh',
+          mergeSort: 'Sắp Xếp Trộn',
+          insertionSort: 'Sắp Xếp Chèn',
+          comparisons: 'So Sánh',
+          swaps: 'Hoán Đổi',
+          time: 'Thời Gian',
+          sorted: '✓ Đã Sắp Xếp!',
+          showPseudoCode: 'Hiện Mã Giả',
+          hidePseudoCode: 'Ẩn Mã Giả',
+          originalArray: 'Mảng Gốc',
+          liveComparison: 'So Sánh Trực Tiếp',
+          notStable: 'KHÔNG Ổn Định',
+          stable: 'Ổn Định',
+          runStability: 'Chạy Kiểm Tra',
+          stopTest: 'Dừng Kiểm Tra',
+          idle: 'chờ',
+          sorting: 'Đang Sắp Xếp',
+          buildingHeap: 'Xây Dựng Heap',
+          extracting: 'Trích Xuất',
+          partitioning: 'Phân Hoạch',
+          dividing: 'Chia Nhỏ',
+          merging: 'Trộn',
+          complete: 'Hoàn Thành',
+          elements: 'phần tử',
+          whatIsStability: 'Tính Ổn Định Là Gì?',
+          stabilityDefinition: 'Một thuật toán sắp xếp được gọi là ổn định nếu các phần tử có giá trị bằng nhau vẫn duy trì thứ tự tương đối ban đầu sau khi sắp xếp.',
+          stabilityExample: 'Ví dụ: Nếu có [5ₐ, 3, 5c], sắp xếp ổn định tạo ra [3, 5ₐ, 5c], trong khi sắp xếp không ổn định có thể tạo ra [3, 5c, 5ₐ].',
+          originalArrayWithTags: 'Mảng Gốc (với nhãn duy nhất)',
+          tagsNote: 'Lưu ý: Các phần tử có cùng giá trị có nhãn khác nhau (A, C, E cho giá trị 5; B, F, H cho giá trị 3)',
+          whyNotStableHeap: 'Heapify hoán đổi các phần tử qua khoảng cách lớn (cha↔con), làm xáo trộn thứ tự ban đầu của các phần tử bằng nhau.',
+          whyNotStableQuick: 'Partition hoán đổi các phần tử qua vị trí pivot, có thể sắp xếp lại các phần tử bằng nhau.',
+          whyStableMerge: 'Khi trộn, chúng ta dùng ≤ để ưu tiên phần tử BÊN TRÁI khi bằng nhau, giữ nguyên thứ tự ban đầu.',
+          whyStableInsertion: 'Các phần tử chỉ được dịch chuyển khi lớn hơn nghiêm ngặt, giữ nguyên thứ tự của các phần tử bằng nhau.',
+          whyNotStable: 'Tại Sao KHÔNG Ổn Định:',
+          whyStable: 'Tại Sao Ổn Định:',
+          // Dijkstra tab translations
+          graphAlgorithms: 'Thuật Toán Đồ Thị',
+          dijkstraTitle: 'Đường Đi Ngắn Nhất Dijkstra',
+          dijkstraSubtitle: 'Trực quan hóa cách heap nhị phân hỗ trợ tìm đường hiệu quả',
+          priorityQueue: 'Hàng Đợi Ưu Tiên (Min-Heap)',
+          graphView: 'Đồ Thị',
+          startNode: 'Đỉnh Bắt Đầu:',
+          endNode: 'Đỉnh Kết Thúc:',
+          runDijkstra: 'Chạy Dijkstra',
+          resetGraph: 'Đặt Lại',
+          distance: 'Khoảng Cách',
+          infinity: '∞',
+          extractMin: 'Lấy Min',
+          decreaseKey: 'Giảm Khóa',
+          insertHeap: 'Chèn',
+          currentNode: 'Hiện Tại',
+          visited: 'Đã Thăm',
+          unvisited: 'Chưa Thăm',
+          inQueue: 'Trong Hàng Đợi',
+          shortestPath: 'Đường Đi Ngắn Nhất',
+          totalDistance: 'Tổng Khoảng Cách',
+          heapOperations: 'Thao Tác Heap',
+          processingNode: 'Đang xử lý đỉnh',
+          relaxingEdge: 'Đang nới lỏng cạnh',
+          pathFound: 'Đã tìm thấy đường đi!',
+          noPath: 'Không tồn tại đường đi',
+          complexity: 'Độ Phức Tạp: O((V+E) log V)'
+        }
+      };
+
+      const t = translations[language]; // Translation helper
+
+      // Pseudo code definitions
+      const pseudoCodes = {
+        heap: [
+          'HeapSort(arr):',
+          '  n = length(arr)',
+          '  // Build max heap',
+          '  for i = n/2-1 down to 0:',
+          '    heapify(arr, n, i)',
+          '  // Extract elements',
+          '  for i = n-1 down to 1:',
+          '    swap(arr[0], arr[i])',
+          '    heapify(arr, i, 0)',
+          '',
+          'Heapify(arr, n, i):',
+          '  largest = i',
+          '  left = 2*i + 1',
+          '  right = 2*i + 2',
+          '  if left < n and arr[left] > arr[largest]:',
+          '    largest = left',
+          '  if right < n and arr[right] > arr[largest]:',
+          '    largest = right',
+          '  if largest != i:',
+          '    swap(arr[i], arr[largest])',
+          '    heapify(arr, n, largest)'
+        ],
+        quick: [
+          'QuickSort(arr, low, high):',
+          '  if low < high:',
+          '    pi = partition(arr, low, high)',
+          '    QuickSort(arr, low, pi-1)',
+          '    QuickSort(arr, pi+1, high)',
+          '',
+          'Partition(arr, low, high):',
+          '  pivot = arr[high]',
+          '  i = low - 1',
+          '  for j = low to high-1:',
+          '    if arr[j] < pivot:',
+          '      i++',
+          '      swap(arr[i], arr[j])',
+          '  swap(arr[i+1], arr[high])',
+          '  return i + 1'
+        ],
+        merge: [
+          'MergeSort(arr, left, right):',
+          '  if left < right:',
+          '    mid = (left + right) / 2',
+          '    MergeSort(arr, left, mid)',
+          '    MergeSort(arr, mid+1, right)',
+          '    Merge(arr, left, mid, right)',
+          '',
+          'Merge(left, mid, right):',
+          '  create L[], R[] subarrays',
+          '  while elements in both:',
+          '    if L[i] <= R[j]:',
+          '      arr[k] = L[i++]',
+          '    else:',
+          '      arr[k] = R[j++]',
+          '  copy remaining elements'
+        ],
+        insertion: [
+          'InsertionSort(arr):',
+          '  for i = 1 to n-1:',
+          '    key = arr[i]',
+          '    j = i - 1',
+          '    while j >= 0 and arr[j] > key:',
+          '      arr[j+1] = arr[j]',
+          '      j--',
+          '    arr[j+1] = key'
+        ]
+      };
+
+      const isPausedRef = useRef(false);
+      const speedRef = useRef(speed);
+      const isRunningRef = useRef(false);
+
+      useEffect(() => {
+        speedRef.current = speed;
+      }, [speed]);
+
+      useEffect(() => {
+        isPausedRef.current = isPaused;
+      }, [isPaused]);
+
+      useEffect(() => {
+        generateArray();
+      }, []);
+
+      const generateArray = () => {
+        const size = Math.max(5, Math.min(100, parseInt(inputSize) || 30));
+        setArraySize(size);
+        const newArray = Array.from({ length: size }, () => Math.floor(Math.random() * 100) + 1);
+        setOriginalArray([...newArray]);
+        resetStates(newArray);
+      };
+
+      const resetStates = (arr) => {
+        const initialState = {
+          array: [...arr],
+          comparisons: 0,
+          swaps: 0,
+          currentIndices: [],
+          sortedIndices: [],
+          phase: 'idle',
+          time: 0
+        };
+
+        setHeapState({ ...initialState });
+        setQuickState({ ...initialState, pivotIndex: -1 });
+        setMergeState({ ...initialState, mergeIndices: [] });
+        setInsertionState({ ...initialState, keyIndex: -1 });
+        setCompleted({ heap: false, quick: false, merge: false, insertion: false });
+        setHighlightLine({ heap: -1, quick: -1, merge: -1, insertion: -1 });
+      };
+
+      const sleep = (ms) => {
+        return new Promise(resolve => {
+          const checkPause = () => {
+            if (!isRunningRef.current) {
+              resolve();
+              return;
+            }
+            if (isPausedRef.current) {
+              setTimeout(checkPause, 50);
+            } else {
+              setTimeout(resolve, ms);
+            }
+          };
+          checkPause();
+        });
+      };
+
+      const startComparison = async () => {
+        const arr = [...originalArray];
+        resetStates(arr);
+        setIsRunning(true);
+        isRunningRef.current = true;
+        setIsPaused(false);
+        isPausedRef.current = false;
+
+        await Promise.all([
+          heapSortAnimated([...arr]),
+          quickSortAnimated([...arr]),
+          mergeSortAnimated([...arr]),
+          insertionSortAnimated([...arr])
+        ]);
+
+        setIsRunning(false);
+        isRunningRef.current = false;
+      };
+
+      const stopComparison = () => {
+        isRunningRef.current = false;
+        setIsRunning(false);
+        setIsPaused(false);
+      };
+
+      const togglePause = () => {
+        setIsPaused(!isPaused);
+        isPausedRef.current = !isPausedRef.current;
+      };
+
+      // ============ HEAP SORT ============
+      const heapSortAnimated = async (arr) => {
+        const startTime = performance.now();
+        let comparisons = 0;
+        let swaps = 0;
+        const n = arr.length;
+
+        setHeapState(prev => ({ ...prev, phase: 'Building Heap' }));
+        setHighlightLine(prev => ({ ...prev, heap: 3 })); // for i = n/2-1
+
+        for (let i = Math.floor(n / 2) - 1; i >= 0; i--) {
+          setHighlightLine(prev => ({ ...prev, heap: 4 })); // heapify
+          const result = await heapifyAnimated(arr, n, i, comparisons, swaps, startTime);
+          comparisons = result.comparisons;
+          swaps = result.swaps;
+          if (!isRunningRef.current) return;
+        }
+
+        setHeapState(prev => ({ ...prev, phase: 'Extracting' }));
+        setHighlightLine(prev => ({ ...prev, heap: 6 })); // for i = n-1
+
+        for (let i = n - 1; i > 0; i--) {
+          if (!isRunningRef.current) return;
+
+          setHighlightLine(prev => ({ ...prev, heap: 7 })); // swap
+          setHeapState(prev => ({
+            ...prev,
+            currentIndices: [0, i],
+            time: ((performance.now() - startTime) / 1000).toFixed(2)
+          }));
+          await sleep(speedRef.current);
+
+          [arr[0], arr[i]] = [arr[i], arr[0]];
+          swaps++;
+
+          setHeapState(prev => ({
+            ...prev,
+            array: [...arr],
+            swaps,
+            sortedIndices: [...prev.sortedIndices, i],
+            time: ((performance.now() - startTime) / 1000).toFixed(2)
+          }));
+          await sleep(speedRef.current);
+
+          setHighlightLine(prev => ({ ...prev, heap: 8 })); // heapify
+          const result = await heapifyAnimated(arr, i, 0, comparisons, swaps, startTime);
+          comparisons = result.comparisons;
+          swaps = result.swaps;
+        }
+
+        setHighlightLine(prev => ({ ...prev, heap: -1 }));
+        setHeapState(prev => ({
+          ...prev,
+          array: [...arr],
+          currentIndices: [],
+          sortedIndices: [...Array(n).keys()],
+          phase: 'Complete',
+          time: ((performance.now() - startTime) / 1000).toFixed(2)
+        }));
+        setCompleted(prev => ({ ...prev, heap: true }));
+      };
+
+      const heapifyAnimated = async (arr, n, i, comparisons, swaps, startTime) => {
+        let largest = i;
+        const left = 2 * i + 1;
+        const right = 2 * i + 2;
+
+        if (!isRunningRef.current) return { comparisons, swaps };
+
+        setHighlightLine(prev => ({ ...prev, heap: 11 })); // largest = i
+        setHeapState(prev => ({
+          ...prev,
+          currentIndices: [i, left, right].filter(x => x < n),
+          time: ((performance.now() - startTime) / 1000).toFixed(2)
+        }));
+        await sleep(speedRef.current / 2);
+
+        setHighlightLine(prev => ({ ...prev, heap: 14 })); // if left comparison
+        comparisons++;
+        if (left < n && arr[left] > arr[largest]) {
+          largest = left;
+          setHighlightLine(prev => ({ ...prev, heap: 15 }));
+        }
+
+        setHighlightLine(prev => ({ ...prev, heap: 16 })); // if right comparison
+        comparisons++;
+        if (right < n && arr[right] > arr[largest]) {
+          largest = right;
+          setHighlightLine(prev => ({ ...prev, heap: 17 }));
+        }
+
+        setHeapState(prev => ({ ...prev, comparisons }));
+
+        if (largest !== i) {
+          setHighlightLine(prev => ({ ...prev, heap: 19 })); // swap
+          [arr[i], arr[largest]] = [arr[largest], arr[i]];
+          swaps++;
+
+          setHeapState(prev => ({
+            ...prev,
+            array: [...arr],
+            swaps,
+            time: ((performance.now() - startTime) / 1000).toFixed(2)
+          }));
+          await sleep(speedRef.current);
+
+          setHighlightLine(prev => ({ ...prev, heap: 20 })); // recursive heapify
+          return await heapifyAnimated(arr, n, largest, comparisons, swaps, startTime);
+        }
+
+        return { comparisons, swaps };
+      };
+
+      // ============ QUICK SORT ============
+      const quickSortAnimated = async (arr) => {
+        const startTime = performance.now();
+        let comparisons = 0;
+        let swaps = 0;
+
+        setQuickState(prev => ({ ...prev, phase: 'Sorting' }));
+
+        const quickSort = async (low, high) => {
+          if (!isRunningRef.current) return;
+          setHighlightLine(prev => ({ ...prev, quick: 1 })); // if low < high
+          if (low < high) {
+            setHighlightLine(prev => ({ ...prev, quick: 2 })); // partition
+            const result = await partitionAnimated(arr, low, high, comparisons, swaps, startTime);
+            comparisons = result.comparisons;
+            swaps = result.swaps;
+            const pi = result.pivotIndex;
+
+            setQuickState(prev => ({
+              ...prev,
+              sortedIndices: [...prev.sortedIndices, pi]
+            }));
+
+            setHighlightLine(prev => ({ ...prev, quick: 3 })); // recursive left
+            await quickSort(low, pi - 1);
+            setHighlightLine(prev => ({ ...prev, quick: 4 })); // recursive right
+            await quickSort(pi + 1, high);
+          } else if (low === high) {
+            setQuickState(prev => ({
+              ...prev,
+              sortedIndices: [...new Set([...prev.sortedIndices, low])]
+            }));
+          }
+        };
+
+        await quickSort(0, arr.length - 1);
+
+        setHighlightLine(prev => ({ ...prev, quick: -1 }));
+        setQuickState(prev => ({
+          ...prev,
+          array: [...arr],
+          currentIndices: [],
+          pivotIndex: -1,
+          sortedIndices: [...Array(arr.length).keys()],
+          phase: 'Complete',
+          time: ((performance.now() - startTime) / 1000).toFixed(2)
+        }));
+        setCompleted(prev => ({ ...prev, quick: true }));
+      };
+
+      const partitionAnimated = async (arr, low, high, comparisons, swaps, startTime) => {
+        if (!isRunningRef.current) return { comparisons, swaps, pivotIndex: high };
+
+        setHighlightLine(prev => ({ ...prev, quick: 7 })); // pivot = arr[high]
+        const pivot = arr[high];
+        let i = low - 1;
+
+        setQuickState(prev => ({
+          ...prev,
+          pivotIndex: high,
+          time: ((performance.now() - startTime) / 1000).toFixed(2)
+        }));
+
+        for (let j = low; j < high; j++) {
+          if (!isRunningRef.current) return { comparisons, swaps, pivotIndex: high };
+
+          setHighlightLine(prev => ({ ...prev, quick: 9 })); // for loop
+          comparisons++;
+          setQuickState(prev => ({
+            ...prev,
+            array: [...arr],
+            comparisons,
+            currentIndices: [j, high],
+            time: ((performance.now() - startTime) / 1000).toFixed(2)
+          }));
+          await sleep(speedRef.current);
+
+          setHighlightLine(prev => ({ ...prev, quick: 10 })); // if comparison
+          if (arr[j] < pivot) {
+            i++;
+            setHighlightLine(prev => ({ ...prev, quick: 12 })); // swap
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+            swaps++;
+
+            setQuickState(prev => ({
+              ...prev,
+              array: [...arr],
+              swaps,
+              time: ((performance.now() - startTime) / 1000).toFixed(2)
+            }));
+            await sleep(speedRef.current);
+          }
+        }
+
+        setHighlightLine(prev => ({ ...prev, quick: 13 })); // final swap
+        [arr[i + 1], arr[high]] = [arr[high], arr[i + 1]];
+        swaps++;
+
+        setQuickState(prev => ({
+          ...prev,
+          array: [...arr],
+          swaps,
+          time: ((performance.now() - startTime) / 1000).toFixed(2)
+        }));
+        await sleep(speedRef.current);
+
+        setHighlightLine(prev => ({ ...prev, quick: 14 })); // return
+        return { comparisons, swaps, pivotIndex: i + 1 };
+      };
+
+      // ============ MERGE SORT ============
+      const mergeSortAnimated = async (arr) => {
+        const startTime = performance.now();
+        let comparisons = 0;
+        let swaps = 0;
+
+        setMergeState(prev => ({ ...prev, phase: 'Dividing' }));
+
+        const mergeSort = async (left, right) => {
+          if (!isRunningRef.current) return;
+          setHighlightLine(prev => ({ ...prev, merge: 1 })); // if left < right
+          if (left < right) {
+            setHighlightLine(prev => ({ ...prev, merge: 2 })); // mid calculation
+            const mid = Math.floor((left + right) / 2);
+
+            setMergeState(prev => ({
+              ...prev,
+              currentIndices: [left, mid, right],
+              phase: 'Dividing',
+              time: ((performance.now() - startTime) / 1000).toFixed(2)
+            }));
+            await sleep(speedRef.current / 2);
+
+            setHighlightLine(prev => ({ ...prev, merge: 3 })); // recursive left
+            await mergeSort(left, mid);
+            setHighlightLine(prev => ({ ...prev, merge: 4 })); // recursive right
+            await mergeSort(mid + 1, right);
+
+            setHighlightLine(prev => ({ ...prev, merge: 5 })); // merge call
+            const result = await mergeAnimated(arr, left, mid, right, comparisons, swaps, startTime);
+            comparisons = result.comparisons;
+            swaps = result.swaps;
+          }
+        };
+
+        await mergeSort(0, arr.length - 1);
+
+        setHighlightLine(prev => ({ ...prev, merge: -1 }));
+        setMergeState(prev => ({
+          ...prev,
+          array: [...arr],
+          currentIndices: [],
+          mergeIndices: [],
+          sortedIndices: [...Array(arr.length).keys()],
+          phase: 'Complete',
+          time: ((performance.now() - startTime) / 1000).toFixed(2)
+        }));
+        setCompleted(prev => ({ ...prev, merge: true }));
+      };
+
+      const mergeAnimated = async (arr, left, mid, right, comparisons, swaps, startTime) => {
+        if (!isRunningRef.current) return { comparisons, swaps };
+
+        setMergeState(prev => ({ ...prev, phase: 'Merging' }));
+        setHighlightLine(prev => ({ ...prev, merge: 8 })); // create subarrays
+
+        const leftArr = arr.slice(left, mid + 1);
+        const rightArr = arr.slice(mid + 1, right + 1);
+
+        let i = 0, j = 0, k = left;
+
+        setMergeState(prev => ({
+          ...prev,
+          mergeIndices: Array.from({ length: right - left + 1 }, (_, idx) => left + idx),
+          time: ((performance.now() - startTime) / 1000).toFixed(2)
+        }));
+
+        while (i < leftArr.length && j < rightArr.length) {
+          if (!isRunningRef.current) return { comparisons, swaps };
+
+          setHighlightLine(prev => ({ ...prev, merge: 9 })); // while comparison
+          comparisons++;
+          setMergeState(prev => ({
+            ...prev,
+            comparisons,
+            currentIndices: [left + i, mid + 1 + j],
+            time: ((performance.now() - startTime) / 1000).toFixed(2)
+          }));
+          await sleep(speedRef.current);
+
+          // STABLE: use <= to prefer left element when equal
+          if (leftArr[i] <= rightArr[j]) {
+            setHighlightLine(prev => ({ ...prev, merge: 11 })); // take from left
+            arr[k] = leftArr[i];
+            i++;
+          } else {
+            setHighlightLine(prev => ({ ...prev, merge: 13 })); // take from right
+            arr[k] = rightArr[j];
+            j++;
+          }
+          swaps++;
+
+          setMergeState(prev => ({
+            ...prev,
+            array: [...arr],
+            swaps,
+            time: ((performance.now() - startTime) / 1000).toFixed(2)
+          }));
+          await sleep(speedRef.current);
+          k++;
+        }
+
+        setHighlightLine(prev => ({ ...prev, merge: 14 })); // copy remaining
+        while (i < leftArr.length) {
+          if (!isRunningRef.current) return { comparisons, swaps };
+          arr[k] = leftArr[i];
+          swaps++;
+          i++;
+          k++;
+          setMergeState(prev => ({
+            ...prev,
+            array: [...arr],
+            swaps,
+            time: ((performance.now() - startTime) / 1000).toFixed(2)
+          }));
+          await sleep(speedRef.current / 2);
+        }
+
+        while (j < rightArr.length) {
+          if (!isRunningRef.current) return { comparisons, swaps };
+          arr[k] = rightArr[j];
+          swaps++;
+          j++;
+          k++;
+          setMergeState(prev => ({
+            ...prev,
+            array: [...arr],
+            swaps,
+            time: ((performance.now() - startTime) / 1000).toFixed(2)
+          }));
+          await sleep(speedRef.current / 2);
+        }
+
+        return { comparisons, swaps };
+      };
+
+      // ============ INSERTION SORT ============
+      const insertionSortAnimated = async (arr) => {
+        const startTime = performance.now();
+        let comparisons = 0;
+        let swaps = 0;
+        const n = arr.length;
+
+        setInsertionState(prev => ({ ...prev, phase: 'Sorting', sortedIndices: [0] }));
+
+        for (let i = 1; i < n; i++) {
+          if (!isRunningRef.current) return;
+
+          setHighlightLine(prev => ({ ...prev, insertion: 1 })); // for loop
+          const key = arr[i];
+          let j = i - 1;
+
+          setHighlightLine(prev => ({ ...prev, insertion: 2 })); // key = arr[i]
+          // Highlight the key being inserted
+          setInsertionState(prev => ({
+            ...prev,
+            keyIndex: i,
+            currentIndices: [i],
+            time: ((performance.now() - startTime) / 1000).toFixed(2)
+          }));
+          await sleep(speedRef.current);
+
+          setHighlightLine(prev => ({ ...prev, insertion: 3 })); // j = i - 1
+          // Shift elements greater than key to the right
+          while (j >= 0) {
+            if (!isRunningRef.current) return;
+
+            setHighlightLine(prev => ({ ...prev, insertion: 4 })); // while condition
+            comparisons++;
+            setInsertionState(prev => ({
+              ...prev,
+              comparisons,
+              currentIndices: [j, j + 1],
+              time: ((performance.now() - startTime) / 1000).toFixed(2)
+            }));
+            await sleep(speedRef.current);
+
+            // STABLE: only shift when strictly greater (>), not >=
+            if (arr[j] > key) {
+              setHighlightLine(prev => ({ ...prev, insertion: 5 })); // shift
+              arr[j + 1] = arr[j];
+              swaps++;
+
+              setInsertionState(prev => ({
+                ...prev,
+                array: [...arr],
+                swaps,
+                time: ((performance.now() - startTime) / 1000).toFixed(2)
+              }));
+              await sleep(speedRef.current);
+              setHighlightLine(prev => ({ ...prev, insertion: 6 })); // j--
+              j--;
+            } else {
+              break;
+            }
+          }
+
+          // Insert key at correct position
+          setHighlightLine(prev => ({ ...prev, insertion: 7 })); // insert key
+          arr[j + 1] = key;
+
+          setInsertionState(prev => ({
+            ...prev,
+            array: [...arr],
+            sortedIndices: [...Array(i + 1).keys()],
+            keyIndex: -1,
+            time: ((performance.now() - startTime) / 1000).toFixed(2)
+          }));
+          await sleep(speedRef.current);
+        }
+
+        setHighlightLine(prev => ({ ...prev, insertion: -1 }));
+        setInsertionState(prev => ({
+          ...prev,
+          array: [...arr],
+          currentIndices: [],
+          keyIndex: -1,
+          sortedIndices: [...Array(n).keys()],
+          phase: 'Complete',
+          time: ((performance.now() - startTime) / 1000).toFixed(2)
+        }));
+        setCompleted(prev => ({ ...prev, insertion: true }));
+      };
+
+      // ============ STABILITY PROOF FUNCTIONS ============
+
+      const heapSortWithTags = (arr) => {
+        const n = arr.length;
+
+        const heapify = (arr, n, i) => {
+          let largest = i;
+          const left = 2 * i + 1;
+          const right = 2 * i + 2;
+
+          if (left < n && arr[left].value > arr[largest].value) {
+            largest = left;
+          }
+          if (right < n && arr[right].value > arr[largest].value) {
+            largest = right;
+          }
+          if (largest !== i) {
+            [arr[i], arr[largest]] = [arr[largest], arr[i]];
+            heapify(arr, n, largest);
+          }
+        };
+
+        for (let i = Math.floor(n / 2) - 1; i >= 0; i--) {
+          heapify(arr, n, i);
+        }
+        for (let i = n - 1; i > 0; i--) {
+          [arr[0], arr[i]] = [arr[i], arr[0]];
+          heapify(arr, i, 0);
+        }
+        return arr;
+      };
+
+      const quickSortWithTags = (arr, low = 0, high = arr.length - 1) => {
+        if (low < high) {
+          const pivot = arr[high].value;
+          let i = low - 1;
+
+          for (let j = low; j < high; j++) {
+            if (arr[j].value < pivot) {
+              i++;
+              [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+          }
+          [arr[i + 1], arr[high]] = [arr[high], arr[i + 1]];
+          const pi = i + 1;
+
+          quickSortWithTags(arr, low, pi - 1);
+          quickSortWithTags(arr, pi + 1, high);
+        }
+        return arr;
+      };
+
+      const mergeSortWithTags = (arr) => {
+        if (arr.length <= 1) return arr;
+
+        const mid = Math.floor(arr.length / 2);
+        const left = mergeSortWithTags(arr.slice(0, mid));
+        const right = mergeSortWithTags(arr.slice(mid));
+
+        const result = [];
+        let i = 0, j = 0;
+
+        while (i < left.length && j < right.length) {
+          // STABLE: <= prefers left element when equal
+          if (left[i].value <= right[j].value) {
+            result.push(left[i]);
+            i++;
+          } else {
+            result.push(right[j]);
+            j++;
+          }
+        }
+
+        return result.concat(left.slice(i)).concat(right.slice(j));
+      };
+
+      const insertionSortWithTags = (arr) => {
+        const n = arr.length;
+        for (let i = 1; i < n; i++) {
+          const key = arr[i];
+          let j = i - 1;
+
+          // STABLE: > (not >=) means equal elements don't shift
+          while (j >= 0 && arr[j].value > key.value) {
+            arr[j + 1] = arr[j];
+            j--;
+          }
+          arr[j + 1] = key;
+        }
+        return arr;
+      };
+
+      const runStabilityDemo = () => {
+        // Create array with duplicate values and unique tags
+        const testArray = [
+          { value: 5, tag: 'A', color: '#ef4444' },
+          { value: 3, tag: 'B', color: '#22c55e' },
+          { value: 5, tag: 'C', color: '#3b82f6' },
+          { value: 2, tag: 'D', color: '#a855f7' },
+          { value: 5, tag: 'E', color: '#f59e0b' },
+          { value: 3, tag: 'F', color: '#ec4899' },
+          { value: 1, tag: 'G', color: '#14b8a6' },
+          { value: 3, tag: 'H', color: '#8b5cf6' },
+        ];
+
+        setStabilityDemo({
+          original: [...testArray],
+          heapResult: heapSortWithTags([...testArray].map(x => ({ ...x }))),
+          quickResult: quickSortWithTags([...testArray].map(x => ({ ...x }))),
+          mergeResult: mergeSortWithTags([...testArray].map(x => ({ ...x }))),
+          insertionResult: insertionSortWithTags([...testArray].map(x => ({ ...x }))),
+          isRunning: false,
+          completed: true
+        });
+      };
+
+      // Check if stability is preserved
+      const checkStability = (original, sorted) => {
+        const originalOrder = {};
+        original.forEach((item, idx) => {
+          if (!originalOrder[item.value]) originalOrder[item.value] = [];
+          originalOrder[item.value].push(item.tag);
+        });
+
+        const sortedOrder = {};
+        sorted.forEach((item, idx) => {
+          if (!sortedOrder[item.value]) sortedOrder[item.value] = [];
+          sortedOrder[item.value].push(item.tag);
+        });
+
+        for (const value in originalOrder) {
+          const orig = originalOrder[value];
+          const sort = sortedOrder[value];
+          if (orig.join(',') !== sort.join(',')) {
+            return false;
+          }
+        }
+        return true;
+      };
+
+      // ==================== DIJKSTRA ALGORITHM ====================
+
+      // Get neighbors of a node
+      const getNeighbors = (nodeId) => {
+        const neighbors = [];
+        graphData.edges.forEach(edge => {
+          if (edge.from === nodeId) neighbors.push({ node: edge.to, weight: edge.weight });
+          if (edge.to === nodeId) neighbors.push({ node: edge.from, weight: edge.weight });
+        });
+        return neighbors;
+      };
+
+      // Min-Heap operations
+      const heapParent = (i) => Math.floor((i - 1) / 2);
+      const heapLeft = (i) => 2 * i + 1;
+      const heapRight = (i) => 2 * i + 2;
+
+      const heapBubbleUp = async (heap, i, setStateFunc) => {
+        while (i > 0 && heap[heapParent(i)].distance > heap[i].distance) {
+          const parent = heapParent(i);
+          // Highlight comparison
+          setStateFunc(prev => ({ ...prev, heapHighlight: [parent, i], operation: `Bubble up: comparing ${heap[i].node}(${heap[i].distance}) with parent ${heap[parent].node}(${heap[parent].distance})` }));
+          await new Promise(r => setTimeout(r, speed));
+          // Swap
+          [heap[parent], heap[i]] = [heap[i], heap[parent]];
+          setStateFunc(prev => ({ ...prev, heap: [...heap], heapHighlight: [parent, i] }));
+          await new Promise(r => setTimeout(r, speed));
+          i = parent;
+        }
+        setStateFunc(prev => ({ ...prev, heapHighlight: [] }));
+      };
+
+      const heapBubbleDown = async (heap, i, setStateFunc) => {
+        const n = heap.length;
+        while (true) {
+          let smallest = i;
+          const left = heapLeft(i);
+          const right = heapRight(i);
+
+          if (left < n && heap[left].distance < heap[smallest].distance) smallest = left;
+          if (right < n && heap[right].distance < heap[smallest].distance) smallest = right;
+
+          if (smallest === i) break;
+
+          // Highlight comparison
+          setStateFunc(prev => ({ ...prev, heapHighlight: [i, smallest], operation: `Bubble down: comparing ${heap[i].node}(${heap[i].distance}) with ${heap[smallest].node}(${heap[smallest].distance})` }));
+          await new Promise(r => setTimeout(r, speed));
+          // Swap
+          [heap[i], heap[smallest]] = [heap[smallest], heap[i]];
+          setStateFunc(prev => ({ ...prev, heap: [...heap], heapHighlight: [i, smallest] }));
+          await new Promise(r => setTimeout(r, speed));
+          i = smallest;
+        }
+        setStateFunc(prev => ({ ...prev, heapHighlight: [] }));
+      };
+
+      const heapInsert = async (heap, node, distance, setStateFunc) => {
+        heap.push({ node, distance });
+        setStateFunc(prev => ({ ...prev, heap: [...heap], operation: `Insert: adding node ${node} with distance ${distance}`, highlightLine: 7 }));
+        await new Promise(r => setTimeout(r, speed));
+        await heapBubbleUp(heap, heap.length - 1, setStateFunc);
+      };
+
+      const heapExtractMin = async (heap, setStateFunc) => {
+        if (heap.length === 0) return null;
+        const min = heap[0];
+        setStateFunc(prev => ({ ...prev, heapHighlight: [0], operation: `Extract-Min: removing node ${min.node} with distance ${min.distance}`, highlightLine: 10 }));
+        await new Promise(r => setTimeout(r, speed));
+
+        if (heap.length === 1) {
+          heap.pop();
+          setStateFunc(prev => ({ ...prev, heap: [], heapHighlight: [] }));
+          return min;
+        }
+
+        heap[0] = heap.pop();
+        setStateFunc(prev => ({ ...prev, heap: [...heap] }));
+        await heapBubbleDown(heap, 0, setStateFunc);
+        return min;
+      };
+
+      const heapDecreaseKey = async (heap, nodeId, newDistance, setStateFunc) => {
+        const idx = heap.findIndex(item => item.node === nodeId);
+        if (idx === -1) {
+          // Node not in heap, insert it
+          await heapInsert(heap, nodeId, newDistance, setStateFunc);
+          return;
+        }
+        if (newDistance >= heap[idx].distance) return;
+
+        setStateFunc(prev => ({ ...prev, operation: `Decrease-Key: updating node ${nodeId} from ${heap[idx].distance} to ${newDistance}`, highlightLine: 16 }));
+        heap[idx].distance = newDistance;
+        setStateFunc(prev => ({ ...prev, heap: [...heap] }));
+        await heapBubbleUp(heap, idx, setStateFunc);
+      };
+
+      // Main Dijkstra function
+      const runDijkstra = async () => {
+        if (dijkstraRunningRef.current) return;
+        dijkstraRunningRef.current = true;
+
+        // Initialize
+        const distances = {};
+        const previous = {};
+        const visited = [];
+        const heap = [];
+
+        graphData.nodes.forEach(node => {
+          distances[node.id] = node.id === dijkstraSource ? 0 : Infinity;
+          previous[node.id] = null;
+        });
+
+        setDijkstraState({
+          distances: { ...distances },
+          previous: { ...previous },
+          visited: [],
+          current: null,
+          heap: [],
+          heapHighlight: [],
+          phase: 'running',
+          path: [],
+          operation: 'Initializing distances...',
+          highlightLine: 0
+        });
+
+        await new Promise(r => setTimeout(r, speed * 2));
+
+        // Insert source into heap
+        await heapInsert(heap, dijkstraSource, 0, setDijkstraState);
+
+        // Main loop
+        while (heap.length > 0 && dijkstraRunningRef.current) {
+          // Extract min
+          const current = await heapExtractMin(heap, setDijkstraState);
+          if (!current || visited.includes(current.node)) continue;
+
+          // Mark as visited
+          visited.push(current.node);
+          setDijkstraState(prev => ({
+            ...prev,
+            visited: [...visited],
+            current: current.node,
+            operation: `Processing node ${current.node}`,
+            highlightLine: 11
+          }));
+          await new Promise(r => setTimeout(r, speed));
+
+          // Check if we reached target
+          if (current.node === dijkstraTarget) {
+            // Reconstruct path
+            const path = [];
+            let node = dijkstraTarget;
+            while (node !== null) {
+              path.unshift(node);
+              node = previous[node];
+            }
+            setDijkstraState(prev => ({
+              ...prev,
+              phase: 'complete',
+              path,
+              operation: `Path found! Distance: ${distances[dijkstraTarget]}`,
+              highlightLine: -1
+            }));
+            dijkstraRunningRef.current = false;
+            return;
+          }
+
+          // Relax neighbors
+          const neighbors = getNeighbors(current.node);
+          for (const neighbor of neighbors) {
+            if (visited.includes(neighbor.node)) continue;
+
+            const newDist = distances[current.node] + neighbor.weight;
+            setDijkstraState(prev => ({
+              ...prev,
+              operation: `Relaxing edge ${current.node}→${neighbor.node}: ${distances[current.node]} + ${neighbor.weight} = ${newDist}`,
+              highlightLine: 14
+            }));
+            await new Promise(r => setTimeout(r, speed));
+
+            if (newDist < distances[neighbor.node]) {
+              distances[neighbor.node] = newDist;
+              previous[neighbor.node] = current.node;
+              setDijkstraState(prev => ({
+                ...prev,
+                distances: { ...distances },
+                previous: { ...previous },
+                highlightLine: 15
+              }));
+              await heapDecreaseKey(heap, neighbor.node, newDist, setDijkstraState);
+            }
+          }
+        }
+
+        // No path found
+        setDijkstraState(prev => ({
+          ...prev,
+          phase: 'complete',
+          operation: 'No path exists',
+          highlightLine: -1
+        }));
+        dijkstraRunningRef.current = false;
+      };
+
+      const resetDijkstra = () => {
+        dijkstraRunningRef.current = false;
+        setDijkstraState({
+          distances: {},
+          previous: {},
+          visited: [],
+          current: null,
+          heap: [],
+          heapHighlight: [],
+          phase: 'idle',
+          path: [],
+          operation: '',
+          highlightLine: -1
+        });
+      };
+
+      // Dijkstra pseudo code
+      const dijkstraPseudoCode = [
+        'Dijkstra(G, source, target):',
+        '  for each vertex v in G:',
+        '    dist[v] ← ∞',
+        '    prev[v] ← null',
+        '  dist[source] ← 0',
+        '',
+        '  Q ← priority_queue()  // Min-heap',
+        '  Q.insert(source, 0)',
+        '',
+        '  while Q is not empty:',
+        '    u ← Q.extract_min()  // O(log V)',
+        '    mark u as visited',
+        '',
+        '    for each neighbor v of u:',
+        '      alt ← dist[u] + weight(u,v)',
+        '      if alt < dist[v]:',
+        '        dist[v] ← alt',
+        '        prev[v] ← u',
+        '        Q.decrease_key(v, alt)  // O(log V)',
+        '',
+        '  return dist, prev'
+      ];
+
+      // Render array visualization
+      const renderArray = (state, color, name, algoKey, isInsertion = false) => {
+        const maxValue = Math.max(...state.array, 1);
+        const barWidth = Math.max(2, Math.min(20, 600 / state.array.length - 1));
+        const currentHighlight = highlightLine[algoKey];
+        const isPseudoVisible = showPseudo[algoKey];
+        const code = pseudoCodes[algoKey];
+
+        return (
+          <div className="bg-slate-800 rounded-xl p-4 h-full">
+            <div className="flex justify-between items-center mb-2">
+              <h3 className={`font-bold text-lg ${color}`}>{name}</h3>
+              <span className={`px-2 py-1 rounded text-xs font-medium ${state.phase === 'Complete' ? 'bg-green-600' :
+                state.phase === 'idle' ? 'bg-gray-600' : 'bg-yellow-600'
+                }`}>
+                {state.phase}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 mb-3 text-xs">
+              <div className="bg-slate-700 rounded p-2 text-center">
+                <div className="text-gray-400">{t.comparisons}</div>
+                <div className="text-cyan-400 font-mono font-bold">{state.comparisons}</div>
+              </div>
+              <div className="bg-slate-700 rounded p-2 text-center">
+                <div className="text-gray-400">{t.swaps}</div>
+                <div className="text-purple-400 font-mono font-bold">{state.swaps}</div>
+              </div>
+              <div className="bg-slate-700 rounded p-2 text-center">
+                <div className="text-gray-400">{t.time}</div>
+                <div className="text-yellow-400 font-mono font-bold">{state.time}s</div>
+              </div>
+            </div>
+
+            <div className="flex items-end justify-center h-32 gap-px bg-slate-900 rounded p-2">
+              {state.array.map((value, index) => {
+                const isComparing = state.currentIndices.includes(index);
+                const isSorted = state.sortedIndices.includes(index);
+                const isPivot = state.pivotIndex === index;
+                const isMerging = state.mergeIndices?.includes(index);
+                const isKey = isInsertion && state.keyIndex === index;
+
+                let bgColor = 'bg-blue-500';
+                if (isSorted && state.phase === 'Complete') bgColor = 'bg-green-500';
+                else if (isKey) bgColor = 'bg-red-500';
+                else if (isComparing) bgColor = 'bg-yellow-400';
+                else if (isPivot) bgColor = 'bg-red-500';
+                else if (isMerging) bgColor = 'bg-purple-500';
+                else if (isSorted) bgColor = 'bg-green-600';
+
+                return (
+                  <div
+                    key={index}
+                    className={`${bgColor} transition-all duration-75 rounded-t`}
+                    style={{
+                      width: `${barWidth}px`,
+                      height: `${(value / maxValue) * 100}%`,
+                      minHeight: '2px'
+                    }}
+                    title={`Index: ${index}, Value: ${value}`}
+                  />
+                );
+              })}
+            </div>
+
+            {state.phase === 'Complete' && (
+              <div className="mt-2 text-center">
+                <span className="text-green-400 text-sm font-bold animate-pulse">{t.sorted}</span>
+              </div>
+            )}
+
+            {/* Click to reveal pseudo code */}
+            <button
+              onClick={() => setShowPseudo(prev => ({ ...prev, [algoKey]: !prev[algoKey] }))}
+              className="mt-3 w-full text-xs text-gray-400 hover:text-white flex items-center justify-center gap-1 py-1 bg-slate-700 hover:bg-slate-600 rounded transition-all"
+            >
+              {isPseudoVisible ? `▼ ${t.hidePseudoCode}` : `▶ ${t.showPseudoCode}`}
+            </button>
+
+            {isPseudoVisible && (
+              <div className="mt-2 bg-slate-900 rounded p-2 text-xs font-mono overflow-x-auto max-h-48 overflow-y-auto">
+                {code.map((line, idx) => (
+                  <div
+                    key={idx}
+                    className={`py-0.5 px-1 rounded transition-all ${currentHighlight === idx
+                      ? 'bg-yellow-500/30 text-yellow-300 font-bold'
+                      : 'text-gray-400'
+                      }`}
+                  >
+                    <span className="text-gray-600 mr-2 select-none">{idx.toString().padStart(2)}</span>
+                    {line || ' '}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      };
+
+      // Render tagged element for stability demo
+      const renderTaggedElement = (item) => (
+        <div
+          className="flex flex-col items-center justify-center w-12 h-16 rounded-lg mx-1 transition-all"
+          style={{ backgroundColor: item.color }}
+        >
+          <span className="text-white font-bold text-lg">{item.value}</span>
+          <span className="text-white text-xs font-mono bg-black/30 px-1 rounded">{item.tag}</span>
+        </div>
+      );
+
+      const getWinner = () => {
+        if (!completed.heap && !completed.quick && !completed.merge && !completed.insertion) return null;
+
+        const times = [
+          { name: 'Heap Sort', time: parseFloat(heapState.time) || Infinity, completed: completed.heap },
+          { name: 'Quick Sort', time: parseFloat(quickState.time) || Infinity, completed: completed.quick },
+          { name: 'Merge Sort', time: parseFloat(mergeState.time) || Infinity, completed: completed.merge },
+          { name: 'Insertion Sort', time: parseFloat(insertionState.time) || Infinity, completed: completed.insertion },
+        ].filter(t => t.completed);
+
+        if (times.length === 0) return null;
+        return times.reduce((min, t) => t.time < min.time ? t : min);
+      };
+
+      const winner = getWinner();
+      const allComplete = completed.heap && completed.quick && completed.merge && completed.insertion;
+
+      return (
+        <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 text-white p-4">
+          <div className="max-w-7xl mx-auto">
+            {/* Header */}
+            <div className="text-center mb-6">
+              <div className="flex justify-center items-center gap-4 mb-2">
+                <h1 className="text-3xl font-bold bg-gradient-to-r from-cyan-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">
+                  🏁 {t.title}
+                </h1>
+                <button
+                  onClick={() => setLanguage(language === 'en' ? 'vi' : 'en')}
+                  className="px-4 py-2 bg-slate-700 hover:bg-slate-600 rounded-lg font-medium transition-all text-sm flex items-center gap-2"
+                  title={language === 'en' ? 'Switch to Vietnamese' : 'Chuyển sang tiếng Anh'}
+                >
+                  <span className="text-lg">{language === 'en' ? '🇻🇳' : '🇺🇸'}</span>
+                  <span>{language === 'en' ? 'Tiếng Việt' : 'English'}</span>
+                </button>
+              </div>
+              <p className="text-gray-400 text-sm">{t.subtitle}</p>
+            </div>
+
+            {/* Tab Navigation */}
+            <div className="flex justify-center mb-6">
+              <div className="bg-slate-800 rounded-lg p-1 flex space-x-1">
+                <button
+                  onClick={() => setActiveTab('race')}
+                  className={`px-6 py-2 rounded-lg font-medium transition-all ${activeTab === 'race' ? 'bg-purple-600 text-white' : 'text-gray-400 hover:text-white hover:bg-slate-700'
+                    }`}
+                >
+                  🏁 {t.raceMode}
+                </button>
+                <button
+                  onClick={() => setActiveTab('stability')}
+                  className={`px-6 py-2 rounded-lg font-medium transition-all ${activeTab === 'stability' ? 'bg-purple-600 text-white' : 'text-gray-400 hover:text-white hover:bg-slate-700'
+                    }`}
+                >
+                  🔬 {t.stabilityProof}
+                </button>
+                <button
+                  onClick={() => setActiveTab('dijkstra')}
+                  className={`px-6 py-2 rounded-lg font-medium transition-all ${activeTab === 'dijkstra' ? 'bg-purple-600 text-white' : 'text-gray-400 hover:text-white hover:bg-slate-700'
+                    }`}
+                >
+                  🗺️ {t.graphAlgorithms}
+                </button>
+              </div>
+            </div>
+
+            {/* Race Mode Tab */}
+            {activeTab === 'race' && (
+              <>
+                {/* Controls */}
+                <div className="bg-slate-800 rounded-xl p-4 mb-6">
+                  <div className="flex flex-wrap items-center justify-center gap-4">
+                    <div className="flex items-center space-x-2">
+                      <label className="text-gray-400 text-sm">{t.arraySize}</label>
+                      <input
+                        type="number"
+                        min="5"
+                        max="100"
+                        value={inputSize}
+                        onChange={(e) => setInputSize(e.target.value)}
+                        disabled={isRunning}
+                        className="w-20 px-3 py-2 bg-slate-700 rounded-lg text-white text-center focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                      />
+                      <button
+                        onClick={generateArray}
+                        disabled={isRunning}
+                        className="px-4 py-2 bg-cyan-600 hover:bg-cyan-700 disabled:opacity-50 rounded-lg font-medium transition-all text-sm"
+                      >
+                        🔀 {t.generate}
+                      </button>
+                    </div>
+
+                    <div className="flex items-center space-x-2">
+                      <label className="text-gray-400 text-sm">{t.speed}</label>
+                      <input
+                        type="range"
+                        min="1"
+                        max="200"
+                        value={201 - speed}
+                        onChange={(e) => setSpeed(201 - parseInt(e.target.value))}
+                        className="w-32"
+                      />
+                      <span className="text-xs text-gray-500 w-16">{speed}ms</span>
+                    </div>
+
+                    <div className="flex items-center space-x-2">
+                      {!isRunning ? (
+                        <button
+                          onClick={startComparison}
+                          className="px-6 py-2 bg-green-600 hover:bg-green-700 rounded-lg font-bold transition-all flex items-center space-x-2"
+                        >
+                          <span>▶️</span>
+                          <span>{t.startRace}</span>
+                        </button>
+                      ) : (
+                        <>
+                          <button
+                            onClick={togglePause}
+                            className={`px-4 py-2 ${isPaused ? 'bg-green-600 hover:bg-green-700' : 'bg-yellow-600 hover:bg-yellow-700'} rounded-lg font-medium transition-all`}
+                          >
+                            {isPaused ? `▶️ ${t.resume}` : `⏸️ ${t.pause}`}
+                          </button>
+                          <button
+                            onClick={stopComparison}
+                            className="px-4 py-2 bg-red-600 hover:bg-red-700 rounded-lg font-medium transition-all"
+                          >
+                            ⏹️ {t.stop}
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="mt-4 text-center">
+                    <span className="text-gray-400 text-sm">{t.originalArray} ({arraySize} {t.elements}): </span>
+                    <span className="text-cyan-400 font-mono text-xs">
+                      [{originalArray.slice(0, 15).join(', ')}{originalArray.length > 15 ? ', ...' : ''}]
+                    </span>
+                  </div>
+                </div>
+
+                {/* Winner Banner */}
+                {allComplete && winner && (
+                  <div className="bg-gradient-to-r from-yellow-600 via-yellow-500 to-yellow-600 rounded-xl p-4 mb-6 text-center animate-pulse">
+                    <span className="text-2xl font-bold text-black">
+                      🏆 Winner: {winner.name} ({winner.time}s) 🏆
+                    </span>
+                  </div>
+                )}
+
+                {/* Algorithm Visualizations Grid */}
+                <div className="grid md:grid-cols-2 gap-4 mb-6">
+                  {renderArray(heapState, 'text-cyan-400', `🔷 ${t.heapSort}`, 'heap')}
+                  {renderArray(quickState, 'text-green-400', `⚡ ${t.quickSort}`, 'quick')}
+                  {renderArray(mergeState, 'text-purple-400', `🔀 ${t.mergeSort}`, 'merge')}
+                  {renderArray(insertionState, 'text-orange-400', `📥 ${t.insertionSort}`, 'insertion', true)}
+                </div>
+
+                {/* Results Summary */}
+                {(isRunning || allComplete) && (
+                  <div className="bg-slate-800 rounded-xl p-4 mb-6">
+                    <h3 className="text-lg font-bold mb-4 text-center">📊 {t.liveComparison}</h3>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-sm">
+                        <thead>
+                          <tr className="bg-slate-700">
+                            <th className="px-4 py-2 text-left">Algorithm</th>
+                            <th className="px-4 py-2 text-left">Status</th>
+                            <th className="px-4 py-2 text-right">{t.comparisons}</th>
+                            <th className="px-4 py-2 text-right">{t.swaps}</th>
+                            <th className="px-4 py-2 text-right">{t.time}</th>
+                            <th className="px-4 py-2 text-left">Progress</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {[
+                            { name: t.heapSort, state: heapState, color: 'cyan', completed: completed.heap },
+                            { name: t.quickSort, state: quickState, color: 'green', completed: completed.quick },
+                            { name: t.mergeSort, state: mergeState, color: 'purple', completed: completed.merge },
+                            { name: t.insertionSort, state: insertionState, color: 'orange', completed: completed.insertion },
+                          ].map((algo, index) => (
+                            <tr key={index} className={`border-t border-slate-700 ${algo.completed ? 'bg-green-900/20' : ''}`}>
+                              <td className={`px-4 py-3 font-bold text-${algo.color}-400`}>
+                                {algo.name}
+                                {winner && winner.name === algo.name && ' 🏆'}
+                              </td>
+                              <td className="px-4 py-3">
+                                <span className={`px-2 py-1 rounded text-xs ${algo.completed ? 'bg-green-600' :
+                                  algo.state.phase === 'idle' ? 'bg-gray-600' : 'bg-yellow-600'
+                                  }`}>
+                                  {algo.state.phase}
+                                </span>
+                              </td>
+                              <td className="px-4 py-3 text-right font-mono">{algo.state.comparisons}</td>
+                              <td className="px-4 py-3 text-right font-mono">{algo.state.swaps}</td>
+                              <td className="px-4 py-3 text-right font-mono">{algo.state.time}s</td>
+                              <td className="px-4 py-3">
+                                <div className="w-full bg-slate-700 rounded-full h-2">
+                                  <div
+                                    className={`bg-${algo.color}-500 h-2 rounded-full transition-all duration-300`}
+                                    style={{
+                                      width: `${algo.completed ? 100 : (algo.state.sortedIndices.length / arraySize) * 100}%`
+                                    }}
+                                  />
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+
+            {/* Stability Proof Tab */}
+            {activeTab === 'stability' && (
+              <div className="space-y-6">
+                {/* Explanation */}
+                <div className="bg-slate-800 rounded-xl p-6">
+                  <h2 className="text-2xl font-bold mb-4 text-center">🔬 {t.whatIsStability}</h2>
+                  <div className="bg-slate-700 rounded-lg p-4 mb-4">
+                    <p className="text-gray-300 mb-2">
+                      {t.stabilityDefinition}
+                    </p>
+                    <p className="text-gray-400 text-sm">
+                      {t.stabilityExample}
+                    </p>
+                  </div>
+
+                  <button
+                    onClick={runStabilityDemo}
+                    className="w-full px-6 py-3 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 rounded-lg font-bold transition-all"
+                  >
+                    🧪 {t.runStability}
+                  </button>
+                </div>
+
+                {/* Demo Results */}
+                {stabilityDemo.completed && (
+                  <div className="space-y-4">
+                    {/* Original Array */}
+                    <div className="bg-slate-800 rounded-xl p-4">
+                      <h3 className="text-lg font-bold mb-3 text-center">📋 {t.originalArrayWithTags}</h3>
+                      <div className="flex justify-center flex-wrap">
+                        {stabilityDemo.original.map((item, idx) => (
+                          <div key={idx}>{renderTaggedElement(item)}</div>
+                        ))}
+                      </div>
+                      <p className="text-center text-gray-400 text-sm mt-2">
+                        {t.tagsNote}
+                      </p>
+                    </div>
+
+                    {/* Results Grid */}
+                    <div className="grid md:grid-cols-2 gap-4">
+                      {/* Heap Sort Result */}
+                      <div className="bg-slate-800 rounded-xl p-4">
+                        <div className="flex justify-between items-center mb-3">
+                          <h3 className="text-lg font-bold text-cyan-400">🔷 {t.heapSort}</h3>
+                          <span className={`px-3 py-1 rounded-full text-sm font-bold ${checkStability(stabilityDemo.original, stabilityDemo.heapResult)
+                            ? 'bg-green-600' : 'bg-red-600'
+                            }`}>
+                            {checkStability(stabilityDemo.original, stabilityDemo.heapResult) ? `✓ ${t.stable}` : `✗ ${t.notStable}`}
+                          </span>
+                        </div>
+                        <div className="flex justify-center flex-wrap">
+                          {stabilityDemo.heapResult.map((item, idx) => (
+                            <div key={idx}>{renderTaggedElement(item)}</div>
+                          ))}
+                        </div>
+                        <div className="mt-3 bg-slate-700 rounded p-3 text-sm">
+                          <p className="text-red-400 font-bold">{t.whyNotStable}</p>
+                          <p className="text-gray-300">{t.whyNotStableHeap}</p>
+                        </div>
+                      </div>
+
+                      {/* Quick Sort Result */}
+                      <div className="bg-slate-800 rounded-xl p-4">
+                        <div className="flex justify-between items-center mb-3">
+                          <h3 className="text-lg font-bold text-green-400">⚡ {t.quickSort}</h3>
+                          <span className={`px-3 py-1 rounded-full text-sm font-bold ${checkStability(stabilityDemo.original, stabilityDemo.quickResult)
+                            ? 'bg-green-600' : 'bg-red-600'
+                            }`}>
+                            {checkStability(stabilityDemo.original, stabilityDemo.quickResult) ? `✓ ${t.stable}` : `✗ ${t.notStable}`}
+                          </span>
+                        </div>
+                        <div className="flex justify-center flex-wrap">
+                          {stabilityDemo.quickResult.map((item, idx) => (
+                            <div key={idx}>{renderTaggedElement(item)}</div>
+                          ))}
+                        </div>
+                        <div className="mt-3 bg-slate-700 rounded p-3 text-sm">
+                          <p className="text-red-400 font-bold">{t.whyNotStable}</p>
+                          <p className="text-gray-300">{t.whyNotStableQuick}</p>
+                        </div>
+                      </div>
+
+                      {/* Merge Sort Result */}
+                      <div className="bg-slate-800 rounded-xl p-4">
+                        <div className="flex justify-between items-center mb-3">
+                          <h3 className="text-lg font-bold text-purple-400">🔀 {t.mergeSort}</h3>
+                          <span className={`px-3 py-1 rounded-full text-sm font-bold ${checkStability(stabilityDemo.original, stabilityDemo.mergeResult)
+                            ? 'bg-green-600' : 'bg-red-600'
+                            }`}>
+                            {checkStability(stabilityDemo.original, stabilityDemo.mergeResult) ? `✓ ${t.stable}` : `✗ ${t.notStable}`}
+                          </span>
+                        </div>
+                        <div className="flex justify-center flex-wrap">
+                          {stabilityDemo.mergeResult.map((item, idx) => (
+                            <div key={idx}>{renderTaggedElement(item)}</div>
+                          ))}
+                        </div>
+                        <div className="mt-3 bg-slate-700 rounded p-3 text-sm">
+                          <p className="text-green-400 font-bold">{t.whyStable}</p>
+                          <p className="text-gray-300">{t.whyStableMerge}</p>
+                        </div>
+                      </div>
+
+                      {/* Insertion Sort Result */}
+                      <div className="bg-slate-800 rounded-xl p-4">
+                        <div className="flex justify-between items-center mb-3">
+                          <h3 className="text-lg font-bold text-orange-400">📥 {t.insertionSort}</h3>
+                          <span className={`px-3 py-1 rounded-full text-sm font-bold ${checkStability(stabilityDemo.original, stabilityDemo.insertionResult)
+                            ? 'bg-green-600' : 'bg-red-600'
+                            }`}>
+                            {checkStability(stabilityDemo.original, stabilityDemo.insertionResult) ? `✓ ${t.stable}` : `✗ ${t.notStable}`}
+                          </span>
+                        </div>
+                        <div className="flex justify-center flex-wrap">
+                          {stabilityDemo.insertionResult.map((item, idx) => (
+                            <div key={idx}>{renderTaggedElement(item)}</div>
+                          ))}
+                        </div>
+                        <div className="mt-3 bg-slate-700 rounded p-3 text-sm">
+                          <p className="text-green-400 font-bold">{t.whyStable}</p>
+                          <p className="text-gray-300">{t.whyStableInsertion}</p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Code Proof */}
+                    <div className="bg-slate-800 rounded-xl p-6">
+                      <h3 className="text-xl font-bold mb-4 text-center">💻 Code That Determines Stability</h3>
+                      <div className="grid md:grid-cols-2 gap-4">
+                        <div className="bg-slate-900 rounded-lg p-4">
+                          <h4 className="text-green-400 font-bold mb-2">✓ Stable (Merge Sort)</h4>
+                          <pre className="text-sm text-gray-300 overflow-x-auto">
+                            {`// In merge step:
+if (left[i] <= right[j]) {
+  result.push(left[i]);  // Prefer LEFT
+  i++;
+} else {
+  result.push(right[j]);
+  j++;
+}`}
+                          </pre>
+                          <p className="text-gray-400 text-xs mt-2">Using ≤ ensures left element comes first when equal</p>
+                        </div>
+                        <div className="bg-slate-900 rounded-lg p-4">
+                          <h4 className="text-green-400 font-bold mb-2">✓ Stable (Insertion Sort)</h4>
+                          <pre className="text-sm text-gray-300 overflow-x-auto">
+                            {`// Only shift when strictly greater:
+while (j >= 0 && arr[j] > key) {
+  arr[j + 1] = arr[j];  // Shift right
+  j--;
+}
+arr[j + 1] = key;  // Insert
+// Equal elements: NO SHIFT!`}
+                          </pre>
+                          <p className="text-gray-400 text-xs mt-2">Using {">"} (not ≥) keeps equal elements in place</p>
+                        </div>
+                        <div className="bg-slate-900 rounded-lg p-4">
+                          <h4 className="text-red-400 font-bold mb-2">✗ Unstable (Heap Sort)</h4>
+                          <pre className="text-sm text-gray-300 overflow-x-auto">
+                            {`// In heapify:
+if (arr[left] > arr[largest]) {
+  largest = left;
+}
+// Then swap parent with child
+swap(arr[i], arr[largest]);
+// Jumps across tree levels!`}
+                          </pre>
+                          <p className="text-gray-400 text-xs mt-2">Swaps jump across tree levels, not adjacent</p>
+                        </div>
+                        <div className="bg-slate-900 rounded-lg p-4">
+                          <h4 className="text-red-400 font-bold mb-2">✗ Unstable (Quick Sort)</h4>
+                          <pre className="text-sm text-gray-300 overflow-x-auto">
+                            {`// In partition:
+if (arr[j] < pivot) {
+  i++;
+  swap(arr[i], arr[j]);
+}
+// Final pivot swap:
+swap(arr[i+1], arr[high]);
+// Crosses pivot boundary!`}
+                          </pre>
+                          <p className="text-gray-400 text-xs mt-2">Elements swap across partition boundary</p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Visual Explanation */}
+                    <div className="bg-slate-800 rounded-xl p-6">
+                      <h3 className="text-xl font-bold mb-4 text-center">🎯 Why Stability Matters</h3>
+                      <div className="grid md:grid-cols-2 gap-4">
+                        <div className="bg-slate-700 rounded-lg p-4">
+                          <h4 className="text-cyan-400 font-bold mb-2">Example: Sorting Students</h4>
+                          <p className="text-gray-300 text-sm mb-2">
+                            Students already sorted by name, now sort by grade:
+                          </p>
+                          <div className="bg-slate-800 rounded p-2 text-xs font-mono">
+                            <div className="text-gray-400">Before: Alice(A), Bob(A), Carol(B)</div>
+                            <div className="text-green-400">Stable: Alice(A), Bob(A), Carol(B) ✓</div>
+                            <div className="text-red-400">Unstable: Bob(A), Alice(A), Carol(B) ✗</div>
+                          </div>
+                          <p className="text-gray-400 text-xs mt-2">
+                            Stable sort keeps Alice before Bob (same grade A)
+                          </p>
+                        </div>
+                        <div className="bg-slate-700 rounded-lg p-4">
+                          <h4 className="text-purple-400 font-bold mb-2">When to Use Each</h4>
+                          <ul className="text-gray-300 text-sm space-y-1">
+                            <li>• <span className="text-green-400">Merge Sort:</span> Need stability + guaranteed O(n log n)</li>
+                            <li>• <span className="text-orange-400">Insertion Sort:</span> Small arrays or nearly sorted data</li>
+                            <li>• <span className="text-cyan-400">Heap Sort:</span> Need O(1) space, don't need stability</li>
+                            <li>• <span className="text-green-400">Quick Sort:</span> Best average performance</li>
+                          </ul>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Dijkstra Tab */}
+            {activeTab === 'dijkstra' && (
+              <div className="space-y-6">
+                {/* Title */}
+                <div className="bg-slate-800 rounded-xl p-6 text-center">
+                  <h2 className="text-2xl font-bold mb-2">🗺️ {t.dijkstraTitle}</h2>
+                  <p className="text-gray-400">{t.dijkstraSubtitle}</p>
+                  <p className="text-cyan-400 text-sm mt-2 font-mono">{t.complexity}</p>
+                </div>
+
+                {/* Controls */}
+                <div className="bg-slate-800 rounded-xl p-4">
+                  <div className="flex flex-wrap items-center justify-center gap-4">
+                    <div className="flex items-center space-x-2">
+                      <label className="text-gray-400 text-sm">{t.startNode}</label>
+                      <select
+                        value={dijkstraSource}
+                        onChange={(e) => setDijkstraSource(parseInt(e.target.value))}
+                        disabled={dijkstraState.phase === 'running'}
+                        className="px-3 py-2 bg-slate-700 rounded-lg text-white"
+                      >
+                        {graphData.nodes.map(n => (
+                          <option key={n.id} value={n.id}>{n.id}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <label className="text-gray-400 text-sm">{t.endNode}</label>
+                      <select
+                        value={dijkstraTarget}
+                        onChange={(e) => setDijkstraTarget(parseInt(e.target.value))}
+                        disabled={dijkstraState.phase === 'running'}
+                        className="px-3 py-2 bg-slate-700 rounded-lg text-white"
+                      >
+                        {graphData.nodes.map(n => (
+                          <option key={n.id} value={n.id}>{n.id}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <label className="text-gray-400 text-sm">{t.speed}</label>
+                      <input
+                        type="range"
+                        min="1"
+                        max="200"
+                        value={201 - speed}
+                        onChange={(e) => setSpeed(201 - parseInt(e.target.value))}
+                        className="w-32"
+                      />
+                      <span className="text-xs text-gray-500 w-16">{speed}ms</span>
+                    </div>
+                    <button
+                      onClick={runDijkstra}
+                      disabled={dijkstraState.phase === 'running'}
+                      className="px-6 py-2 bg-green-600 hover:bg-green-700 disabled:opacity-50 rounded-lg font-bold transition-all"
+                    >
+                      ▶️ {t.runDijkstra}
+                    </button>
+                    <button
+                      onClick={resetDijkstra}
+                      className="px-4 py-2 bg-red-600 hover:bg-red-700 rounded-lg font-medium transition-all"
+                    >
+                      🔄 {t.resetGraph}
+                    </button>
+                  </div>
+                  {dijkstraState.operation && (
+                    <div className="mt-4 text-center">
+                      <span className="text-cyan-400 font-mono text-sm">{dijkstraState.operation}</span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Main visualization area */}
+                <div className="grid md:grid-cols-2 gap-4">
+                  {/* Graph View */}
+                  <div className="bg-slate-800 rounded-xl p-4">
+                    <h3 className="text-lg font-bold mb-4 text-center">📊 {t.graphView}</h3>
+                    <svg viewBox="0 0 600 440" className="w-full h-80 bg-slate-900 rounded-lg">
+                      {/* Edges */}
+                      {graphData.edges.map((edge, idx) => {
+                        const fromNode = graphData.nodes.find(n => n.id === edge.from);
+                        const toNode = graphData.nodes.find(n => n.id === edge.to);
+                        const isInPath = dijkstraState.path.length > 1 &&
+                          dijkstraState.path.some((node, i) =>
+                            i < dijkstraState.path.length - 1 &&
+                            ((dijkstraState.path[i] === edge.from && dijkstraState.path[i + 1] === edge.to) ||
+                              (dijkstraState.path[i] === edge.to && dijkstraState.path[i + 1] === edge.from))
+                          );
+                        return (
+                          <g key={idx}>
+                            <line
+                              x1={fromNode.x}
+                              y1={fromNode.y}
+                              x2={toNode.x}
+                              y2={toNode.y}
+                              stroke={isInPath ? '#22c55e' : '#4b5563'}
+                              strokeWidth={isInPath ? 4 : 2}
+                            />
+                            <text
+                              x={(fromNode.x + toNode.x) / 2}
+                              y={(fromNode.y + toNode.y) / 2 - 8}
+                              fill={isInPath ? '#22c55e' : '#9ca3af'}
+                              fontSize="12"
+                              textAnchor="middle"
+                              fontWeight="bold"
+                            >
+                              {edge.weight}
+                            </text>
+                          </g>
+                        );
+                      })}
+                      {/* Nodes */}
+                      {graphData.nodes.map(node => {
+                        const isVisited = dijkstraState.visited.includes(node.id);
+                        const isCurrent = dijkstraState.current === node.id;
+                        const isInQueue = dijkstraState.heap.some(h => h.node === node.id);
+                        const isInPath = dijkstraState.path.includes(node.id);
+                        const isSource = node.id === dijkstraSource;
+                        const isTarget = node.id === dijkstraTarget;
+
+                        let fill = '#374151'; // gray
+                        if (isInPath && dijkstraState.phase === 'complete') fill = '#22c55e'; // green
+                        else if (isCurrent) fill = '#eab308'; // yellow
+                        else if (isVisited) fill = '#22c55e'; // green
+                        else if (isInQueue) fill = '#3b82f6'; // blue
+
+                        let stroke = 'none';
+                        if (isSource) stroke = '#22c55e';
+                        if (isTarget) stroke = '#ef4444';
+
+                        const dist = dijkstraState.distances[node.id];
+                        const distText = dist === undefined ? '' : dist === Infinity ? '∞' : dist;
+
+                        return (
+                          <g key={node.id}>
+                            <circle
+                              cx={node.x}
+                              cy={node.y}
+                              r={24}
+                              fill={fill}
+                              stroke={stroke}
+                              strokeWidth={stroke !== 'none' ? 4 : 0}
+                              className="transition-all duration-300"
+                            />
+                            <text
+                              x={node.x}
+                              y={node.y + 5}
+                              fill="white"
+                              fontSize="16"
+                              textAnchor="middle"
+                              fontWeight="bold"
+                            >
+                              {node.id}
+                            </text>
+                            <text
+                              x={node.x}
+                              y={node.y + 42}
+                              fill="#94a3b8"
+                              fontSize="12"
+                              textAnchor="middle"
+                            >
+                              {distText}
+                            </text>
+                          </g>
+                        );
+                      })}
+                    </svg>
+                    {/* Legend */}
+                    <div className="flex flex-wrap justify-center gap-3 mt-3 text-xs">
+                      <div className="flex items-center gap-1"><div className="w-3 h-3 rounded-full bg-gray-600"></div> {t.unvisited}</div>
+                      <div className="flex items-center gap-1"><div className="w-3 h-3 rounded-full bg-blue-500"></div> {t.inQueue}</div>
+                      <div className="flex items-center gap-1"><div className="w-3 h-3 rounded-full bg-yellow-500"></div> {t.currentNode}</div>
+                      <div className="flex items-center gap-1"><div className="w-3 h-3 rounded-full bg-green-500"></div> {t.visited}</div>
+                    </div>
+                  </div>
+
+                  {/* Heap View */}
+                  <div className="bg-slate-800 rounded-xl p-4">
+                    <h3 className="text-lg font-bold mb-4 text-center">🔺 {t.priorityQueue}</h3>
+
+                    {/* Heap as Tree */}
+                    <div className="bg-slate-900 rounded-lg p-4 mb-4 min-h-32">
+                      {dijkstraState.heap.length === 0 ? (
+                        <div className="text-gray-500 text-center py-8">Heap is empty</div>
+                      ) : (
+                        <svg viewBox="0 0 400 160" className="w-full">
+                          {dijkstraState.heap.map((item, idx) => {
+                            // Calculate position for tree layout
+                            const level = Math.floor(Math.log2(idx + 1));
+                            const levelSize = Math.pow(2, level);
+                            const posInLevel = idx - (levelSize - 1);
+                            const xSpacing = 400 / Math.pow(2, level + 1);
+                            const x = xSpacing + posInLevel * xSpacing * 2;
+                            const y = 25 + level * 45;
+
+                            const isHighlighted = dijkstraState.heapHighlight.includes(idx);
+
+                            // Draw line to parent
+                            let parentLine = null;
+                            if (idx > 0) {
+                              const parentIdx = Math.floor((idx - 1) / 2);
+                              const parentLevel = Math.floor(Math.log2(parentIdx + 1));
+                              const parentLevelSize = Math.pow(2, parentLevel);
+                              const parentPosInLevel = parentIdx - (parentLevelSize - 1);
+                              const parentXSpacing = 400 / Math.pow(2, parentLevel + 1);
+                              const parentX = parentXSpacing + parentPosInLevel * parentXSpacing * 2;
+                              const parentY = 25 + parentLevel * 45;
+                              parentLine = (
+                                <line
+                                  x1={parentX}
+                                  y1={parentY + 15}
+                                  x2={x}
+                                  y2={y - 15}
+                                  stroke={isHighlighted ? '#eab308' : '#4b5563'}
+                                  strokeWidth={isHighlighted ? 3 : 1}
+                                />
+                              );
+                            }
+
+                            return (
+                              <g key={idx}>
+                                {parentLine}
+                                <circle
+                                  cx={x}
+                                  cy={y}
+                                  r={18}
+                                  fill={isHighlighted ? '#eab308' : '#3b82f6'}
+                                  className="transition-all duration-200"
+                                />
+                                <text x={x} y={y - 3} fill="white" fontSize="10" textAnchor="middle" fontWeight="bold">
+                                  {item.node}
+                                </text>
+                                <text x={x} y={y + 8} fill="white" fontSize="8" textAnchor="middle">
+                                  d={item.distance}
+                                </text>
+                              </g>
+                            );
+                          })}
+                        </svg>
+                      )}
+                    </div>
+
+                    {/* Heap as Array */}
+                    <div className="bg-slate-700 rounded-lg p-2">
+                      <div className="text-xs text-gray-400 mb-1 text-center">Array representation:</div>
+                      <div className="flex justify-center gap-1 flex-wrap">
+                        {dijkstraState.heap.length === 0 ? (
+                          <span className="text-gray-500">[ ]</span>
+                        ) : (
+                          dijkstraState.heap.map((item, idx) => (
+                            <div
+                              key={idx}
+                              className={`px-2 py-1 rounded text-xs font-mono ${dijkstraState.heapHighlight.includes(idx)
+                                  ? 'bg-yellow-500 text-black'
+                                  : 'bg-slate-600 text-white'
+                                }`}
+                            >
+                              {item.node}:{item.distance}
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Pseudo Code Panel */}
+                <div className="bg-slate-800 rounded-xl p-4">
+                  <button
+                    onClick={() => setShowDijkstraPseudo(!showDijkstraPseudo)}
+                    className="w-full text-left font-bold mb-2 flex items-center justify-between"
+                  >
+                    <span>📝 {showDijkstraPseudo ? t.hidePseudoCode : t.showPseudoCode}</span>
+                    <span>{showDijkstraPseudo ? '▼' : '▶'}</span>
+                  </button>
+                  {showDijkstraPseudo && (
+                    <div className="bg-slate-900 rounded-lg p-4 font-mono text-sm overflow-x-auto">
+                      {dijkstraPseudoCode.map((line, idx) => (
+                        <div
+                          key={idx}
+                          className={`py-0.5 px-2 rounded ${dijkstraState.highlightLine === idx ? 'bg-yellow-500/30 text-yellow-300' : 'text-gray-300'
+                            }`}
+                        >
+                          {line || '\u00A0'}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Result */}
+                {dijkstraState.phase === 'complete' && dijkstraState.path.length > 0 && (
+                  <div className="bg-gradient-to-r from-green-600 to-cyan-600 rounded-xl p-4 text-center">
+                    <h3 className="text-xl font-bold mb-2">🎯 {t.shortestPath}</h3>
+                    <div className="text-2xl font-mono mb-2">
+                      {dijkstraState.path.join(' → ')}
+                    </div>
+                    <div className="text-lg">
+                      {t.totalDistance}: <span className="font-bold">{dijkstraState.distances[dijkstraTarget]}</span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Complexity Info */}
+            <div className="bg-slate-800 rounded-xl p-4 mt-6">
+              <h3 className="text-lg font-bold mb-4 text-center">📚 Algorithm Complexity Reference</h3>
+              <div className="grid md:grid-cols-4 gap-4 text-sm">
+                <div className="bg-slate-700 rounded-lg p-3">
+                  <h4 className="font-bold text-cyan-400 mb-2">🔷 Heap Sort</h4>
+                  <div className="text-gray-400 space-y-1">
+                    <div>Time: <span className="text-white font-mono">O(n log n)</span></div>
+                    <div>Space: <span className="text-white font-mono">O(1)</span></div>
+                    <div>Stable: <span className="text-red-400 font-bold">No ✗</span></div>
+                  </div>
+                </div>
+                <div className="bg-slate-700 rounded-lg p-3">
+                  <h4 className="font-bold text-green-400 mb-2">⚡ Quick Sort</h4>
+                  <div className="text-gray-400 space-y-1">
+                    <div>Time: <span className="text-white font-mono">O(n log n)*</span></div>
+                    <div>Space: <span className="text-white font-mono">O(log n)</span></div>
+                    <div>Stable: <span className="text-red-400 font-bold">No ✗</span></div>
+                  </div>
+                </div>
+                <div className="bg-slate-700 rounded-lg p-3">
+                  <h4 className="font-bold text-purple-400 mb-2">🔀 Merge Sort</h4>
+                  <div className="text-gray-400 space-y-1">
+                    <div>Time: <span className="text-white font-mono">O(n log n)</span></div>
+                    <div>Space: <span className="text-white font-mono">O(n)</span></div>
+                    <div>Stable: <span className="text-green-400 font-bold">Yes ✓</span></div>
+                  </div>
+                </div>
+                <div className="bg-slate-700 rounded-lg p-3">
+                  <h4 className="font-bold text-orange-400 mb-2">📥 Insertion Sort</h4>
+                  <div className="text-gray-400 space-y-1">
+                    <div>Time: <span className="text-white font-mono">O(n²)</span></div>
+                    <div>Space: <span className="text-white font-mono">O(1)</span></div>
+                    <div>Stable: <span className="text-green-400 font-bold">Yes ✓</span></div>
+                  </div>
+                </div>
+              </div>
+              <p className="text-gray-500 text-xs mt-3 text-center">* Quick Sort worst case is O(n²) | Insertion Sort best case is O(n) for nearly sorted arrays</p>
+            </div>
+
+            {/* Footer */}
+            <div className="mt-6 text-center text-gray-500 text-xs">
+              Sorting Algorithm Comparison with Stability Proof - Midterm Seminar Presentation
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // Render the app
+    ReactDOM.render(<SortingComparison />, document.getElementById('root'));
+  </script>
+</body>
+
+</html>
