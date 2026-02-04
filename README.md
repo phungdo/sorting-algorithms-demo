@@ -42,7 +42,7 @@ Simply open the HTML file in any modern web browser:
 
 ```bash
 # Clone the repository
-git clone https://github.com/YOUR_USERNAME/sorting-algorithms-demo.git
+git clone https://github.com/phungdo/sorting-algorithms-demo.git
 cd sorting-algorithms-demo
 
 # Open in browser
