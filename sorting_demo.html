@@ -29,9 +29,18 @@
       const [activeTab, setActiveTab] = useState('race');
       const [arraySize, setArraySize] = useState(30);
       const [inputSize, setInputSize] = useState('30');
+      const [customArrayInput, setCustomArrayInput] = useState(''); // For manual array input
       const [originalArray, setOriginalArray] = useState([]);
       const [isRunning, setIsRunning] = useState(false);
       const [isPaused, setIsPaused] = useState(false);
+      const [isStepMode, setIsStepMode] = useState(false); // Step-by-step mode
+      const [stepTrigger, setStepTrigger] = useState(0); // Increments to trigger next step
+      const [stateHistory, setStateHistory] = useState({
+        heap: [], quick: [], merge: [], insertion: []
+      });
+      const [historyIndex, setHistoryIndex] = useState({
+        heap: -1, quick: -1, merge: -1, insertion: -1
+      });
       const [speed, setSpeed] = useState(50);
       const [completed, setCompleted] = useState({
         heap: false,
@@ -48,7 +57,9 @@
         currentIndices: [],
         sortedIndices: [],
         phase: 'idle',
-        time: 0
+        time: 0,
+        markers: {},
+        heapSize: 0 // Current size of heap (for tree visualization)
       });
 
       const [quickState, setQuickState] = useState({
@@ -59,7 +70,8 @@
         pivotIndex: -1,
         sortedIndices: [],
         phase: 'idle',
-        time: 0
+        time: 0,
+        markers: {}
       });
 
       const [mergeState, setMergeState] = useState({
@@ -70,7 +82,8 @@
         mergeIndices: [],
         sortedIndices: [],
         phase: 'idle',
-        time: 0
+        time: 0,
+        markers: {}
       });
 
       const [insertionState, setInsertionState] = useState({
@@ -81,7 +94,8 @@
         keyIndex: -1,
         sortedIndices: [],
         phase: 'idle',
-        time: 0
+        time: 0,
+        markers: {}
       });
 
       // Stability proof states
@@ -97,9 +111,13 @@
 
       // Pseudo code visibility states
       const [showPseudo, setShowPseudo] = useState({ heap: false, quick: false, merge: false, insertion: false });
+      const [showTree, setShowTree] = useState(true); // Show heap tree visualization
 
       // Current highlighted line for each algorithm
       const [highlightLine, setHighlightLine] = useState({ heap: -1, quick: -1, merge: -1, insertion: -1 });
+
+      // Memory log for each algorithm (stores variable history)
+      const [memoryLog, setMemoryLog] = useState({ heap: [], quick: [], merge: [], insertion: [] });
 
       // Dijkstra algorithm states
       const [dijkstraState, setDijkstraState] = useState({
@@ -163,10 +181,17 @@
           stabilityProof: 'Stability Proof',
           arraySize: 'Array Size:',
           generate: 'Generate',
+          customArray: 'Custom Array:',
+          applyArray: 'Apply',
+          orManualInput: 'or enter manually (comma-separated):',
           speed: 'Speed:',
           pause: 'Pause',
           resume: 'Resume',
           stop: 'Stop',
+          step: 'Step',
+          stepMode: 'Step Mode',
+          backward: 'Back',
+          forward: 'Next',
           startRace: 'Start Race',
           heapSort: 'Heap Sort',
           quickSort: 'Quick Sort',
@@ -178,6 +203,8 @@
           sorted: '✓ Sorted!',
           showPseudoCode: 'Show Pseudo Code',
           hidePseudoCode: 'Hide Pseudo Code',
+          showTree: 'Show Tree',
+          hideTree: 'Hide Tree',
           originalArray: 'Original Array',
           liveComparison: 'Live Comparison',
           notStable: 'NOT Stable',
@@ -230,7 +257,20 @@
           relaxingEdge: 'Relaxing edge',
           pathFound: 'Path found!',
           noPath: 'No path exists',
-          complexity: 'Time Complexity: O((V+E) log V)'
+          complexity: 'Time Complexity: O((V+E) log V)',
+          // Stability Proof - New Translations
+          whyStabilityMatters: 'Why Stability Matters',
+          studentExampleTitle: 'Example: Sorting Students',
+          studentExampleDesc: 'Students already sorted by name, now sort by grade:',
+          studentBefore: 'Before: Alice(A), Bob(A), Carol(B)',
+          studentStable: 'Stable: Alice(A), Bob(A), Carol(B) ✓',
+          studentUnstable: 'Unstable: Bob(A), Alice(A), Carol(B) ✗',
+          studentExampleNote: 'Stable sort keeps Alice before Bob (same grade A)',
+          whenToUseTitle: 'When to Use Each',
+          whenToUseMerge: 'Merge Sort: Need stability + guaranteed O(n log n)',
+          whenToUseInsertion: 'Insertion Sort: Small arrays or nearly sorted data',
+          whenToUseHeap: "Heap Sort: Need O(1) space, don't need stability",
+          whenToUseQuick: 'Quick Sort: Best average performance'
         },
         vi: {
           title: 'Cuộc Đua Thuật Toán Sắp Xếp & Chứng Minh Tính Ổn Định',
@@ -239,10 +279,17 @@
           stabilityProof: 'Chứng Minh Tính Ổn Định',
           arraySize: 'Kích Thước Mảng:',
           generate: 'Tạo Mới',
+          customArray: 'Mảng Tùy Chỉnh:',
+          applyArray: 'Áp Dụng',
+          orManualInput: 'hoặc nhập tay (cách nhau bởi dấu phẩy):',
           speed: 'Tốc Độ:',
           pause: 'Tạm Dừng',
           resume: 'Tiếp Tục',
           stop: 'Dừng',
+          step: 'Bước',
+          stepMode: 'Chế Độ Từng Bước',
+          backward: 'Lùi',
+          forward: 'Tiến',
           startRace: 'Bắt Đầu Đua',
           heapSort: 'Sắp Xếp Heap',
           quickSort: 'Sắp Xếp Nhanh',
@@ -254,6 +301,8 @@
           sorted: '✓ Đã Sắp Xếp!',
           showPseudoCode: 'Hiện Mã Giả',
           hidePseudoCode: 'Ẩn Mã Giả',
+          showTree: 'Hiện Cây',
+          hideTree: 'Ẩn Cây',
           originalArray: 'Mảng Gốc',
           liveComparison: 'So Sánh Trực Tiếp',
           notStable: 'KHÔNG Ổn Định',
@@ -306,7 +355,20 @@
           relaxingEdge: 'Đang nới lỏng cạnh',
           pathFound: 'Đã tìm thấy đường đi!',
           noPath: 'Không tồn tại đường đi',
-          complexity: 'Độ Phức Tạp: O((V+E) log V)'
+          complexity: 'Độ Phức Tạp: O((V+E) log V)',
+          // Stability Proof - New Translations
+          whyStabilityMatters: 'Tại Sao Tính Ổn Định Quan Trọng',
+          studentExampleTitle: 'Ví Dụ: Sắp Xếp Học Sinh',
+          studentExampleDesc: 'Học sinh đã sắp xếp theo tên, giờ sắp xếp theo điểm:',
+          studentBefore: 'Trước: An(A), Bình(A), Chi(B)',
+          studentStable: 'Ổn định: An(A), Bình(A), Chi(B) ✓',
+          studentUnstable: 'Không ổn định: Bình(A), An(A), Chi(B) ✗',
+          studentExampleNote: 'Sắp xếp ổn định giữ An trước Bình (cùng điểm A)',
+          whenToUseTitle: 'Khi Nào Dùng Thuật Toán Nào',
+          whenToUseMerge: 'Sắp Xếp Trộn: Cần tính ổn định + đảm bảo O(n log n)',
+          whenToUseInsertion: 'Sắp Xếp Chèn: Mảng nhỏ hoặc gần như đã sắp xếp',
+          whenToUseHeap: 'Sắp Xếp Heap: Cần O(1) bộ nhớ, không cần ổn định',
+          whenToUseQuick: 'Sắp Xếp Nhanh: Hiệu suất trung bình tốt nhất'
         }
       };
 
@@ -386,6 +448,8 @@
       const isPausedRef = useRef(false);
       const speedRef = useRef(speed);
       const isRunningRef = useRef(false);
+      const isStepModeRef = useRef(false);
+      const stepTriggerRef = useRef(0);
 
       useEffect(() => {
         speedRef.current = speed;
@@ -396,15 +460,36 @@
       }, [isPaused]);
 
       useEffect(() => {
+        isStepModeRef.current = isStepMode;
+      }, [isStepMode]);
+
+      useEffect(() => {
+        stepTriggerRef.current = stepTrigger;
+      }, [stepTrigger]);
+
+      useEffect(() => {
         generateArray();
       }, []);
 
       const generateArray = () => {
         const size = Math.max(5, Math.min(100, parseInt(inputSize) || 30));
         setArraySize(size);
-        const newArray = Array.from({ length: size }, () => Math.floor(Math.random() * 100) + 1);
+        const newArray = Array.from({ length: size }, () => Math.floor(Math.random() * 1000000) + 1);
         setOriginalArray([...newArray]);
         resetStates(newArray);
+      };
+
+      const applyCustomArray = () => {
+        const parsed = customArrayInput
+          .split(/[,\s]+/)
+          .map(s => parseInt(s.trim()))
+          .filter(n => !isNaN(n) && n > 0 && n <= 100);
+        if (parsed.length >= 2) {
+          setArraySize(parsed.length);
+          setInputSize(parsed.length.toString());
+          setOriginalArray([...parsed]);
+          resetStates(parsed);
+        }
       };
 
       const resetStates = (arr) => {
@@ -415,7 +500,8 @@
           currentIndices: [],
           sortedIndices: [],
           phase: 'idle',
-          time: 0
+          time: 0,
+          markers: {}
         };
 
         setHeapState({ ...initialState });
@@ -424,10 +510,73 @@
         setInsertionState({ ...initialState, keyIndex: -1 });
         setCompleted({ heap: false, quick: false, merge: false, insertion: false });
         setHighlightLine({ heap: -1, quick: -1, merge: -1, insertion: -1 });
+        setMemoryLog({ heap: [], quick: [], merge: [], insertion: [] });
+        setStateHistory({ heap: [], quick: [], merge: [], insertion: [] });
+        setHistoryIndex({ heap: -1, quick: -1, merge: -1, insertion: -1 });
+      };
+
+      // Record state snapshot for history navigation
+      const recordState = (algoKey, state, highlightIdx) => {
+        setStateHistory(prev => ({
+          ...prev,
+          [algoKey]: [...prev[algoKey], { state: JSON.parse(JSON.stringify(state)), highlight: highlightIdx }]
+        }));
+        setHistoryIndex(prev => ({
+          ...prev,
+          [algoKey]: prev[algoKey] + 1
+        }));
+      };
+
+      // Navigate backward in history
+      const stepBackward = () => {
+        ['heap', 'quick', 'merge', 'insertion'].forEach(algoKey => {
+          if (historyIndex[algoKey] > 0) {
+            const newIdx = historyIndex[algoKey] - 1;
+            const snapshot = stateHistory[algoKey][newIdx];
+            if (snapshot) {
+              if (algoKey === 'heap') setHeapState(snapshot.state);
+              else if (algoKey === 'quick') setQuickState(snapshot.state);
+              else if (algoKey === 'merge') setMergeState(snapshot.state);
+              else if (algoKey === 'insertion') setInsertionState(snapshot.state);
+              setHighlightLine(prev => ({ ...prev, [algoKey]: snapshot.highlight }));
+            }
+            setHistoryIndex(prev => ({ ...prev, [algoKey]: newIdx }));
+          }
+        });
+      };
+
+      // Navigate forward in history
+      const stepForward = () => {
+        const allAtEnd = ['heap', 'quick', 'merge', 'insertion'].every(
+          k => historyIndex[k] >= stateHistory[k].length - 1
+        );
+
+        if (allAtEnd) {
+          // Trigger next step if at end of history
+          setStepTrigger(prev => prev + 1);
+        } else {
+          // Navigate forward in existing history
+          ['heap', 'quick', 'merge', 'insertion'].forEach(algoKey => {
+            if (historyIndex[algoKey] < stateHistory[algoKey].length - 1) {
+              const newIdx = historyIndex[algoKey] + 1;
+              const snapshot = stateHistory[algoKey][newIdx];
+              if (snapshot) {
+                if (algoKey === 'heap') setHeapState(snapshot.state);
+                else if (algoKey === 'quick') setQuickState(snapshot.state);
+                else if (algoKey === 'merge') setMergeState(snapshot.state);
+                else if (algoKey === 'insertion') setInsertionState(snapshot.state);
+                setHighlightLine(prev => ({ ...prev, [algoKey]: snapshot.highlight }));
+              }
+              setHistoryIndex(prev => ({ ...prev, [algoKey]: newIdx }));
+            }
+          });
+        }
       };
 
       const sleep = (ms) => {
         return new Promise(resolve => {
+          const lastTrigger = stepTriggerRef.current;
+
           const checkPause = () => {
             if (!isRunningRef.current) {
               resolve();
@@ -435,6 +584,20 @@
             }
             if (isPausedRef.current) {
               setTimeout(checkPause, 50);
+            } else if (isStepModeRef.current) {
+              // In step mode, wait for step trigger to change
+              const waitForStep = () => {
+                if (!isRunningRef.current) {
+                  resolve();
+                  return;
+                }
+                if (stepTriggerRef.current > lastTrigger) {
+                  resolve();
+                } else {
+                  setTimeout(waitForStep, 50);
+                }
+              };
+              waitForStep();
             } else {
               setTimeout(resolve, ms);
             }
@@ -480,7 +643,7 @@
         let swaps = 0;
         const n = arr.length;
 
-        setHeapState(prev => ({ ...prev, phase: 'Building Heap' }));
+        setHeapState(prev => ({ ...prev, phase: 'Building Heap', heapSize: n }));
         setHighlightLine(prev => ({ ...prev, heap: 3 })); // for i = n/2-1
 
         for (let i = Math.floor(n / 2) - 1; i >= 0; i--) {
@@ -491,7 +654,7 @@
           if (!isRunningRef.current) return;
         }
 
-        setHeapState(prev => ({ ...prev, phase: 'Extracting' }));
+        setHeapState(prev => ({ ...prev, phase: 'Extracting', markers: { i: n - 1 }, heapSize: n }));
         setHighlightLine(prev => ({ ...prev, heap: 6 })); // for i = n-1
 
         for (let i = n - 1; i > 0; i--) {
@@ -501,7 +664,8 @@
           setHeapState(prev => ({
             ...prev,
             currentIndices: [0, i],
-            time: ((performance.now() - startTime) / 1000).toFixed(2)
+            time: ((performance.now() - startTime) / 1000).toFixed(2),
+            markers: { i }
           }));
           await sleep(speedRef.current);
 
@@ -513,7 +677,13 @@
             array: [...arr],
             swaps,
             sortedIndices: [...prev.sortedIndices, i],
-            time: ((performance.now() - startTime) / 1000).toFixed(2)
+            time: ((performance.now() - startTime) / 1000).toFixed(2),
+            markers: { i },
+            heapSize: i // Shrink heap as elements are sorted
+          }));
+          setMemoryLog(prev => ({
+            ...prev,
+            heap: [...prev.heap, `swap(0,${i}) arr[0]=${arr[0]} arr[${i}]=${arr[i]}`]
           }));
           await sleep(speedRef.current);
 
@@ -555,6 +725,8 @@
         if (left < n && arr[left] > arr[largest]) {
           largest = left;
           setHighlightLine(prev => ({ ...prev, heap: 15 }));
+          setHeapState(prev => ({ ...prev, markers: { ...prev.markers, largest } }));
+          await sleep(speedRef.current / 2);
         }
 
         setHighlightLine(prev => ({ ...prev, heap: 16 })); // if right comparison
@@ -562,6 +734,8 @@
         if (right < n && arr[right] > arr[largest]) {
           largest = right;
           setHighlightLine(prev => ({ ...prev, heap: 17 }));
+          setHeapState(prev => ({ ...prev, markers: { ...prev.markers, largest } }));
+          await sleep(speedRef.current / 2);
         }
 
         setHeapState(prev => ({ ...prev, comparisons }));
@@ -599,6 +773,7 @@
           setHighlightLine(prev => ({ ...prev, quick: 1 })); // if low < high
           if (low < high) {
             setHighlightLine(prev => ({ ...prev, quick: 2 })); // partition
+            setQuickState(prev => ({ ...prev, markers: { low, high } }));
             const result = await partitionAnimated(arr, low, high, comparisons, swaps, startTime);
             comparisons = result.comparisons;
             swaps = result.swaps;
@@ -674,7 +849,12 @@
               ...prev,
               array: [...arr],
               swaps,
-              time: ((performance.now() - startTime) / 1000).toFixed(2)
+              time: ((performance.now() - startTime) / 1000).toFixed(2),
+              markers: { pivot: high, i, j, low, high }
+            }));
+            setMemoryLog(prev => ({
+              ...prev,
+              quick: [...prev.quick, `i=${i} j=${j} pivot=${pivot} arr[i]=${arr[i]} arr[j]=${arr[j]}`]
             }));
             await sleep(speedRef.current);
           }
@@ -688,7 +868,8 @@
           ...prev,
           array: [...arr],
           swaps,
-          time: ((performance.now() - startTime) / 1000).toFixed(2)
+          time: ((performance.now() - startTime) / 1000).toFixed(2),
+          markers: { pivot: i + 1, i: i + 1, low, high }
         }));
         await sleep(speedRef.current);
 
@@ -715,7 +896,8 @@
               ...prev,
               currentIndices: [left, mid, right],
               phase: 'Dividing',
-              time: ((performance.now() - startTime) / 1000).toFixed(2)
+              time: ((performance.now() - startTime) / 1000).toFixed(2),
+              markers: { left, mid, right }
             }));
             await sleep(speedRef.current / 2);
 
@@ -772,7 +954,7 @@
             ...prev,
             comparisons,
             currentIndices: [left + i, mid + 1 + j],
-            time: ((performance.now() - startTime) / 1000).toFixed(2)
+            markers: { left, mid, right, i: left + i, j: mid + 1 + j, k }
           }));
           await sleep(speedRef.current);
 
@@ -793,6 +975,10 @@
             array: [...arr],
             swaps,
             time: ((performance.now() - startTime) / 1000).toFixed(2)
+          }));
+          setMemoryLog(prev => ({
+            ...prev,
+            merge: [...prev.merge, `k=${k} arr[k]=${arr[k]} L[${i - 1}] R[${j - 1}]`]
           }));
           await sleep(speedRef.current);
           k++;
@@ -883,7 +1069,12 @@
                 ...prev,
                 array: [...arr],
                 swaps,
-                time: ((performance.now() - startTime) / 1000).toFixed(2)
+                time: ((performance.now() - startTime) / 1000).toFixed(2),
+                markers: { i, j, key: j } // key moving
+              }));
+              setMemoryLog(prev => ({
+                ...prev,
+                insertion: [...prev.insertion, `i=${i} j=${j} key=${key} arr[j]=${arr[j]}`]
               }));
               await sleep(speedRef.current);
               setHighlightLine(prev => ({ ...prev, insertion: 6 })); // j--
@@ -1305,6 +1496,90 @@
         '  return dist, prev'
       ];
 
+      // Render binary tree for heap visualization
+      const renderBinaryTree = (arr, highlightIndices = [], heapSize = arr.length) => {
+        if (arr.length === 0) return null;
+
+        const levels = Math.ceil(Math.log2(arr.length + 1));
+        const nodeSize = 28;
+        const levelHeight = 40;
+
+        const getNodePosition = (index, level, totalLevels) => {
+          const nodesInLevel = Math.pow(2, level);
+          const positionInLevel = index - (Math.pow(2, level) - 1);
+          const width = 100 / nodesInLevel;
+          const x = width * (positionInLevel + 0.5);
+          return { x, y: level * levelHeight + 10 };
+        };
+
+        const nodes = [];
+        const edges = [];
+
+        for (let i = 0; i < arr.length; i++) {
+          const level = Math.floor(Math.log2(i + 1));
+          const pos = getNodePosition(i, level, levels);
+          const isHighlighted = highlightIndices.includes(i);
+          const isSorted = i >= heapSize;
+
+          // Draw edges to children
+          const leftChild = 2 * i + 1;
+          const rightChild = 2 * i + 2;
+
+          if (leftChild < arr.length) {
+            const childPos = getNodePosition(leftChild, level + 1, levels);
+            edges.push({ from: pos, to: childPos, key: `edge-${i}-${leftChild}` });
+          }
+          if (rightChild < arr.length) {
+            const childPos = getNodePosition(rightChild, level + 1, levels);
+            edges.push({ from: pos, to: childPos, key: `edge-${i}-${rightChild}` });
+          }
+
+          nodes.push({
+            index: i,
+            value: arr[i],
+            pos,
+            isHighlighted,
+            isSorted
+          });
+        }
+
+        return (
+          <div className="relative w-full bg-slate-900 rounded p-2 mb-2" style={{ height: `${levels * levelHeight + 20}px` }}>
+            <svg className="absolute inset-0 w-full h-full">
+              {edges.map(edge => (
+                <line
+                  key={edge.key}
+                  x1={`${edge.from.x}%`}
+                  y1={edge.from.y + nodeSize / 2}
+                  x2={`${edge.to.x}%`}
+                  y2={edge.to.y - nodeSize / 2 + 5}
+                  stroke="#475569"
+                  strokeWidth="1"
+                />
+              ))}
+            </svg>
+            {nodes.map(node => (
+              <div
+                key={node.index}
+                className={`absolute flex items-center justify-center rounded-full text-xs font-bold transition-all ${node.isSorted ? 'bg-green-600 text-white' :
+                  node.isHighlighted ? 'bg-yellow-400 text-black ring-2 ring-yellow-300' :
+                    'bg-blue-500 text-white'
+                  }`}
+                style={{
+                  width: `${nodeSize}px`,
+                  height: `${nodeSize}px`,
+                  left: `calc(${node.pos.x}% - ${nodeSize / 2}px)`,
+                  top: `${node.pos.y}px`
+                }}
+                title={`Index: ${node.index}`}
+              >
+                {node.value}
+              </div>
+            ))}
+          </div>
+        );
+      };
+
       // Render array visualization
       const renderArray = (state, color, name, algoKey, isInsertion = false) => {
         const maxValue = Math.max(...state.array, 1);
@@ -1339,6 +1614,19 @@
               </div>
             </div>
 
+            {/* Binary Tree Visualization for Heap Sort */}
+            {algoKey === 'heap' && state.array.length > 0 && (
+              <div className="mb-2">
+                <button
+                  onClick={() => setShowTree(!showTree)}
+                  className="w-full py-2 bg-slate-700 hover:bg-slate-600 rounded text-sm text-gray-300 flex items-center justify-center gap-2 transition-all mb-2"
+                >
+                  🌳 {showTree ? t.hideTree : t.showTree}
+                </button>
+                {showTree && renderBinaryTree(state.array, state.currentIndices, state.heapSize || state.array.length)}
+              </div>
+            )}
+
             <div className="flex items-end justify-center h-32 gap-px bg-slate-900 rounded p-2">
               {state.array.map((value, index) => {
                 const isComparing = state.currentIndices.includes(index);
@@ -1358,14 +1646,37 @@
                 return (
                   <div
                     key={index}
-                    className={`${bgColor} transition-all duration-75 rounded-t`}
-                    style={{
-                      width: `${barWidth}px`,
-                      height: `${(value / maxValue) * 100}%`,
-                      minHeight: '2px'
-                    }}
-                    title={`Index: ${index}, Value: ${value}`}
-                  />
+                    className="flex flex-col items-center justify-end h-full relative"
+                    style={{ width: `${barWidth}px` }}
+                  >
+                    <div
+                      className={`${bgColor} transition-all duration-75 rounded-t w-full`}
+                      style={{
+                        height: `${(value / maxValue) * 100}%`,
+                        minHeight: '2px'
+                      }}
+                      title={`Index: ${index}, Value: ${value}`}
+                    />
+                    {/* Render markers */}
+                    {state.markers && Object.entries(state.markers).map(([key, idx]) => {
+                      if (idx !== index) return null;
+                      return (
+                        <div
+                          key={key}
+                          className="absolute -top-6 text-[10px] font-bold z-10 px-1 rounded shadow-sm whitespace-nowrap"
+                          style={{
+                            backgroundColor: key === 'key' ? '#ef4444' : '#eab308',
+                            color: 'black',
+                            transform: 'translateY(-2px)'
+                          }}
+                        >
+                          {key}
+                        </div>
+                      );
+                    })}
+                    {/* Value label below bar */}
+                    <div className="text-[8px] text-gray-400 mt-1 font-mono">{value}</div>
+                  </div>
                 );
               })}
             </div>
@@ -1385,19 +1696,42 @@
             </button>
 
             {isPseudoVisible && (
-              <div className="mt-2 bg-slate-900 rounded p-2 text-xs font-mono overflow-x-auto max-h-48 overflow-y-auto">
-                {code.map((line, idx) => (
-                  <div
-                    key={idx}
-                    className={`py-0.5 px-1 rounded transition-all ${currentHighlight === idx
-                      ? 'bg-yellow-500/30 text-yellow-300 font-bold'
-                      : 'text-gray-400'
-                      }`}
-                  >
-                    <span className="text-gray-600 mr-2 select-none">{idx.toString().padStart(2)}</span>
-                    {line || ' '}
+              <div className="mt-2 flex gap-2">
+                {/* Pseudo-code (left) */}
+                <div className="flex-1 bg-slate-900 rounded p-2 text-xs font-mono overflow-x-auto max-h-48 overflow-y-auto">
+                  {code.map((line, idx) => (
+                    <div
+                      key={idx}
+                      className={`py-0.5 px-1 rounded transition-all ${currentHighlight === idx
+                        ? 'bg-yellow-500/30 text-yellow-300 font-bold'
+                        : 'text-gray-400'
+                        }`}
+                    >
+                      <span className="text-gray-600 mr-2 select-none">{idx.toString().padStart(2)}</span>
+                      {line || ' '}
+                    </div>
+                  ))}
+                </div>
+                {/* Memory Panel (right) */}
+                <div className="w-36 bg-slate-900 rounded p-2 text-xs font-mono overflow-y-auto max-h-48">
+                  <div className="text-cyan-400 font-bold mb-1 border-b border-slate-700 pb-1">Memory</div>
+                  {/* Current state */}
+                  <div className="mb-2">
+                    {state.markers && Object.entries(state.markers).map(([k, v]) => (
+                      <div key={k} className="flex justify-between">
+                        <span className="text-yellow-400">{k}:</span>
+                        <span className="text-white">{v}{state.array[v] !== undefined ? ` (${state.array[v]})` : ''}</span>
+                      </div>
+                    ))}
                   </div>
-                ))}
+                  {/* History */}
+                  <div className="text-gray-500 text-[10px] border-t border-slate-700 pt-1">
+                    <div className="text-gray-600 mb-1">History:</div>
+                    {memoryLog[algoKey].slice(-5).map((entry, i) => (
+                      <div key={i} className="truncate">{entry}</div>
+                    ))}
+                  </div>
+                </div>
               </div>
             )}
           </div>
@@ -1506,14 +1840,34 @@
                       </button>
                     </div>
 
+                    {/* Custom Array Input */}
+                    <div className="flex items-center space-x-2">
+                      <span className="text-gray-500 text-xs">{t.orManualInput}</span>
+                      <input
+                        type="text"
+                        value={customArrayInput}
+                        onChange={(e) => setCustomArrayInput(e.target.value)}
+                        disabled={isRunning}
+                        placeholder="e.g. 5, 3, 8, 1, 9"
+                        className="w-40 px-3 py-2 bg-slate-700 rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+                      />
+                      <button
+                        onClick={applyCustomArray}
+                        disabled={isRunning || !customArrayInput}
+                        className="px-4 py-2 bg-purple-600 hover:bg-purple-700 disabled:opacity-50 rounded-lg font-medium transition-all text-sm"
+                      >
+                        ✓ {t.applyArray}
+                      </button>
+                    </div>
+
                     <div className="flex items-center space-x-2">
                       <label className="text-gray-400 text-sm">{t.speed}</label>
                       <input
                         type="range"
                         min="1"
-                        max="200"
-                        value={201 - speed}
-                        onChange={(e) => setSpeed(201 - parseInt(e.target.value))}
+                        max="1000"
+                        value={1001 - speed}
+                        onChange={(e) => setSpeed(1001 - parseInt(e.target.value))}
                         className="w-32"
                       />
                       <span className="text-xs text-gray-500 w-16">{speed}ms</span>
@@ -1542,6 +1896,34 @@
                           >
                             ⏹️ {t.stop}
                           </button>
+                          {/* Step Mode Toggle */}
+                          <label className="flex items-center space-x-1 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={isStepMode}
+                              onChange={(e) => setIsStepMode(e.target.checked)}
+                              className="w-4 h-4 accent-purple-500"
+                            />
+                            <span className="text-xs text-gray-400">{t.stepMode}</span>
+                          </label>
+                          {/* Backward/Forward Buttons (in step mode) */}
+                          {isStepMode && (
+                            <>
+                              <button
+                                onClick={stepBackward}
+                                disabled={Object.values(historyIndex).every(idx => idx <= 0)}
+                                className="px-3 py-2 bg-slate-600 hover:bg-slate-500 disabled:opacity-30 disabled:cursor-not-allowed rounded-lg font-medium transition-all"
+                              >
+                                ◀ {t.backward}
+                              </button>
+                              <button
+                                onClick={stepForward}
+                                className="px-3 py-2 bg-purple-600 hover:bg-purple-700 rounded-lg font-medium transition-all"
+                              >
+                                {t.forward} ▶
+                              </button>
+                            </>
+                          )}
                         </>
                       )}
                     </div>
@@ -1819,29 +2201,29 @@ swap(arr[i+1], arr[high]);
 
                     {/* Visual Explanation */}
                     <div className="bg-slate-800 rounded-xl p-6">
-                      <h3 className="text-xl font-bold mb-4 text-center">🎯 Why Stability Matters</h3>
+                      <h3 className="text-xl font-bold mb-4 text-center">🎯 {t.whyStabilityMatters}</h3>
                       <div className="grid md:grid-cols-2 gap-4">
                         <div className="bg-slate-700 rounded-lg p-4">
-                          <h4 className="text-cyan-400 font-bold mb-2">Example: Sorting Students</h4>
+                          <h4 className="text-cyan-400 font-bold mb-2">{t.studentExampleTitle}</h4>
                           <p className="text-gray-300 text-sm mb-2">
-                            Students already sorted by name, now sort by grade:
+                            {t.studentExampleDesc}
                           </p>
                           <div className="bg-slate-800 rounded p-2 text-xs font-mono">
-                            <div className="text-gray-400">Before: Alice(A), Bob(A), Carol(B)</div>
-                            <div className="text-green-400">Stable: Alice(A), Bob(A), Carol(B) ✓</div>
-                            <div className="text-red-400">Unstable: Bob(A), Alice(A), Carol(B) ✗</div>
+                            <div className="text-gray-400">{t.studentBefore}</div>
+                            <div className="text-green-400">{t.studentStable}</div>
+                            <div className="text-red-400">{t.studentUnstable}</div>
                           </div>
                           <p className="text-gray-400 text-xs mt-2">
-                            Stable sort keeps Alice before Bob (same grade A)
+                            {t.studentExampleNote}
                           </p>
                         </div>
                         <div className="bg-slate-700 rounded-lg p-4">
-                          <h4 className="text-purple-400 font-bold mb-2">When to Use Each</h4>
+                          <h4 className="text-purple-400 font-bold mb-2">{t.whenToUseTitle}</h4>
                           <ul className="text-gray-300 text-sm space-y-1">
-                            <li>• <span className="text-green-400">Merge Sort:</span> Need stability + guaranteed O(n log n)</li>
-                            <li>• <span className="text-orange-400">Insertion Sort:</span> Small arrays or nearly sorted data</li>
-                            <li>• <span className="text-cyan-400">Heap Sort:</span> Need O(1) space, don't need stability</li>
-                            <li>• <span className="text-green-400">Quick Sort:</span> Best average performance</li>
+                            <li>• <span className="text-green-400">{t.mergeSort}:</span> {t.whenToUseMerge.split(':')[1]}</li>
+                            <li>• <span className="text-orange-400">{t.insertionSort}:</span> {t.whenToUseInsertion.split(':')[1]}</li>
+                            <li>• <span className="text-cyan-400">{t.heapSort}:</span> {t.whenToUseHeap.split(':')[1]}</li>
+                            <li>• <span className="text-green-400">{t.quickSort}:</span> {t.whenToUseQuick.split(':')[1]}</li>
                           </ul>
                         </div>
                       </div>
@@ -1895,9 +2277,9 @@ swap(arr[i+1], arr[high]);
                       <input
                         type="range"
                         min="1"
-                        max="200"
-                        value={201 - speed}
-                        onChange={(e) => setSpeed(201 - parseInt(e.target.value))}
+                        max="1000"
+                        value={1001 - speed}
+                        onChange={(e) => setSpeed(1001 - parseInt(e.target.value))}
                         className="w-32"
                       />
                       <span className="text-xs text-gray-500 w-16">{speed}ms</span>
@@ -2104,8 +2486,8 @@ swap(arr[i+1], arr[high]);
                             <div
                               key={idx}
                               className={`px-2 py-1 rounded text-xs font-mono ${dijkstraState.heapHighlight.includes(idx)
-                                  ? 'bg-yellow-500 text-black'
-                                  : 'bg-slate-600 text-white'
+                                ? 'bg-yellow-500 text-black'
+                                : 'bg-slate-600 text-white'
                                 }`}
                             >
                               {item.node}:{item.distance}
